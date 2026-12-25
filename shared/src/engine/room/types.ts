@@ -18,6 +18,9 @@ export interface PlayerStats {
   linimasaExactYears: number;
   linimasaTotalYearDiff: number;
   linimasaYearGuesses: number;
+  coretanVotesReceived: number;
+  coretanSapuBersihCount: number;
+  coretanWorksCreated: number;
   fastestSubmitCount: number;
 }
 
@@ -50,6 +53,9 @@ export function createEmptyStats(): PlayerStats {
     linimasaExactYears: 0,
     linimasaTotalYearDiff: 0,
     linimasaYearGuesses: 0,
+    coretanVotesReceived: 0,
+    coretanSapuBersihCount: 0,
+    coretanWorksCreated: 0,
     fastestSubmitCount: 0,
   };
 }
@@ -89,5 +95,6 @@ export interface InternalRoom {
   bacotanState: unknown | null;
   ngibulState: unknown | null;
   linimasaState: unknown | null;
+  coretanState: unknown | null;
   podium: PodiumView | null;
 }

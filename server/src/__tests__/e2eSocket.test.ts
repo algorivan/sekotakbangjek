@@ -179,4 +179,91 @@ describe('Socket.IO End-to-End Multiplayer Flow', () => {
     expect(health.soundLibraryCount).toBeGreaterThan(15);
     expect(health.slangLexicon.totalMappings).toBeGreaterThan(2000);
   });
+
+  it('runs CORETAN drawing duel with human drawing + Smart Bot auto-illustrator through Podium Gallery', async () => {
+    const host = await connectClient();
+    const p2 = await connectClient();
+
+    const created = await emitAck<SessionJoinResult>(host, 'room:create', {
+      displayMode: 'all_in_one',
+      hostName: 'Pelukis1',
+      avatar: { type: 'preset', presetId: 'anak-warnet' },
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const roomCode = created.data.roomCode;
+
+    const j2 = await emitAck<SessionJoinResult>(p2, 'room:join', {
+      roomCode,
+      name: 'Pelukis2',
+      avatar: { type: 'preset', presetId: 'anak-skena' },
+    });
+    expect(j2.ok).toBe(true);
+
+    // Add 1 Smart Bot (3 players total -> exercises Trio Duel!)
+    const addBot = await emitAck(host, 'room:addBot');
+    expect(addBot.ok).toBe(true);
+
+    // Add a custom CORETAN prompt too
+    const addCustom = await emitAck(host, 'room:addCustomPrompt', {
+      gameId: 'coretan',
+      era: '2020s',
+      rating: 'pedas',
+      prompt: 'Wujud Khodam Penunggu Warung Kopi',
+    });
+    expect(addCustom.ok).toBe(true);
+
+    const setRes = await emitAck(host, 'room:updateSettings', {
+      gameId: 'coretan',
+      playFormat: 'single',
+    });
+    expect(setRes.ok).toBe(true);
+
+    const drawReady = waitForState(
+      host,
+      (s) => s.phase === 'playing' && s.game?.gameId === 'coretan' && s.game.subPhase === 'draw'
+    );
+    const startRes = await emitAck(host, 'game:start');
+    expect(startRes.ok).toBe(true);
+    const drawState = await drawReady;
+
+    // Submit a valid base64 PNG/SVG drawing from host
+    const promptId =
+      drawState.game?.gameId === 'coretan' ? drawState.game.myPrompt?.promptId ?? '' : '';
+    expect(promptId.length).toBeGreaterThan(0);
+
+    const sampleSvg =
+      'data:image/svg+xml;base64,' +
+      Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>').toString(
+        'base64'
+      );
+    const drawSubmit = await emitAck(host, 'coretan:submitDrawing', {
+      promptId,
+      title: 'Khodam Es Teh Manis',
+      imageDataUrl: sampleSvg,
+    });
+    expect(drawSubmit.ok).toBe(true);
+
+    // Fast-forward through all 3 rounds of CORETAN to Podium
+    let reachedPodium: RoomStateView | null = null;
+    for (let step = 0; step < 20; step++) {
+      const nextP = waitForState(host, (s) => s.phase === 'podium' || s.phase === 'playing', 2000);
+      await emitAck(host, 'game:hostNext');
+      const st = await nextP;
+      if (st.phase === 'podium') {
+        reachedPodium = st;
+        break;
+      }
+    }
+
+    expect(reachedPodium).not.toBeNull();
+    expect(reachedPodium?.podium?.completedGameId).toBe('coretan');
+    expect(reachedPodium?.podium?.gallery?.length ?? 0).toBeGreaterThanOrEqual(6);
+    expect(
+      reachedPodium?.podium?.gallery?.some((art) => art.title === 'Khodam Es Teh Manis')
+    ).toBe(true);
+    expect(
+      reachedPodium?.podium?.awards.some((aw) => aw.id === 'picasso-warnet')
+    ).toBe(true);
+  });
 });

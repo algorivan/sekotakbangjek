@@ -156,4 +156,11 @@ export const GAME_METADATA = {
     shortDesc: 'Geser slider tahun tren viral, urutkan mana yang lebih duluan, lalu pertaruhkan poinmu di babak ALL-IN!',
     badge: 'SLIDER + URUTAN + ALL-IN',
   },
+  coretan: {
+    id: 'coretan' as const,
+    name: 'CORETAN',
+    tagline: 'Adu Gambar & Karakter Tongkrongan',
+    shortDesc: 'Gambar karakter atau benda absurd sesuai prompt lalu kasih judul paling kocak. Adu 1v1 dan bawa pulang poster PNG-nya!',
+    badge: 'ADU GAMBAR + GALERI PNG',
+  },
 };

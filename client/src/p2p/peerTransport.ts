@@ -644,6 +644,29 @@ export class PeerP2PTransport implements GameSocketLike {
         const res = gc.handleLinimasaFinalAnswer(room, participant, (payload as { choiceId?: string })?.choiceId ?? '');
         return res.ok ? reply({ ok: true, data: {} }) : reply({ ok: false, error: res.error ?? 'Gagal.' });
       }
+      case 'coretan:submitDrawing': {
+        const p = payload as { promptId?: string; title?: string; imageDataUrl?: string };
+        const res = gc.handleCoretanSubmitDrawing(
+          room,
+          participant,
+          p?.promptId ?? '',
+          p?.title ?? '',
+          p?.imageDataUrl ?? ''
+        );
+        return res.ok ? reply({ ok: true, data: {} }) : reply({ ok: false, error: res.error ?? 'Gagal.' });
+      }
+      case 'coretan:vote': {
+        const res = gc.handleCoretanVote(room, participant, (payload as { optionId?: string })?.optionId ?? '');
+        return res.ok ? reply({ ok: true, data: {} }) : reply({ ok: false, error: res.error ?? 'Gagal.' });
+      }
+      case 'coretan:voteFinal': {
+        const res = gc.handleCoretanFinalVote(
+          room,
+          participant,
+          (payload as { gold?: string; silver?: string; bronze?: string }) ?? {}
+        );
+        return res.ok ? reply({ ok: true, data: {} }) : reply({ ok: false, error: res.error ?? 'Gagal.' });
+      }
     }
   }
 

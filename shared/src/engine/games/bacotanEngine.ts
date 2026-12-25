@@ -23,6 +23,7 @@ export interface BacotanMatchup {
   promptText: string;
   era: EraTag;
   category: string;
+  botReplies?: string[];
   authorIds: [string, string];
   answers: Map<string, string>; // playerId -> text
   optionOrder: Array<{ optionId: string; authorId: string }>;
@@ -199,6 +200,7 @@ export function prepareBacotanRound(room: InternalRoom, state: BacotanState, rou
       promptText: prompt.text,
       era: prompt.era,
       category: prompt.category,
+      botReplies: prompt.botReplies,
       authorIds,
       answers: new Map(),
       optionOrder: order,
@@ -282,7 +284,8 @@ export function fillMissingBacotanAnswers(room: InternalRoom, state: BacotanStat
             getBotPersona(p.botPersonaId),
             room.settings.contentRating,
             true,
-            used
+            used,
+            state.finalPrompt?.botReplies
           );
           used.add(ans.toLowerCase());
           state.finalAnswers.set(p.id, ans);
@@ -320,7 +323,8 @@ export function fillMissingBacotanAnswers(room: InternalRoom, state: BacotanStat
             getBotPersona(participant.botPersonaId),
             room.settings.contentRating,
             false,
-            used
+            used,
+            m.botReplies
           );
           used.add(ans.toLowerCase());
           m.answers.set(aid, ans);

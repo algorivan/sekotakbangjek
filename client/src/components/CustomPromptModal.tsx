@@ -6,7 +6,7 @@ interface CustomPromptModalProps {
   canDelete: boolean;
   onAdd: (
     payload: {
-      gameId: 'bacotan' | 'ngibul';
+      gameId: 'bacotan' | 'ngibul' | 'coretan';
       era: EraTag;
       rating: ContentRating;
       prompt: string;
@@ -28,7 +28,7 @@ export function CustomPromptModal({
   onImport,
   onClose,
 }: CustomPromptModalProps) {
-  const [gameId, setGameId] = useState<'bacotan' | 'ngibul'>('bacotan');
+  const [gameId, setGameId] = useState<'bacotan' | 'ngibul' | 'coretan'>('bacotan');
   const [era, setEra] = useState<EraTag>('2020s');
   const [rating, setRating] = useState<ContentRating>('pedas');
   const [prompt, setPrompt] = useState('');
@@ -107,10 +107,11 @@ export function CustomPromptModal({
                   id="cp-game"
                   className="select-y2k"
                   value={gameId}
-                  onChange={(e) => setGameId(e.target.value as 'bacotan' | 'ngibul')}
+                  onChange={(e) => setGameId(e.target.value as 'bacotan' | 'ngibul' | 'coretan')}
                 >
                   <option value="bacotan">BACOTAN</option>
                   <option value="ngibul">NGIBUL</option>
+                  <option value="coretan">CORETAN (GAMBAR)</option>
                 </select>
               </div>
               <div>
@@ -144,7 +145,9 @@ export function CustomPromptModal({
               <label className="field-label" htmlFor="cp-prompt">
                 {gameId === 'bacotan'
                   ? 'Pertanyaan / Roasting BACOTAN'
-                  : 'Kalimat Fakta NGIBUL (pakai _______ untuk bagian kosong)'}
+                  : gameId === 'coretan'
+                    ? 'Tema Gambar CORETAN (karakter / benda kocak)'
+                    : 'Kalimat Fakta NGIBUL (pakai _______ untuk bagian kosong)'}
               </label>
               <textarea
                 id="cp-prompt"
@@ -154,7 +157,9 @@ export function CustomPromptModal({
                 placeholder={
                   gameId === 'bacotan'
                     ? 'Contoh: Alasan paling bohong anak kantor pas telat masuk hari Senin'
-                    : 'Contoh: Di tongkrongan kita, si Budi paling sering pesan _______ pas lagi bokek.'
+                    : gameId === 'coretan'
+                      ? 'Contoh: Wujud Khodam si Budi pas lagi tanggal tua'
+                      : 'Contoh: Di tongkrongan kita, si Budi paling sering pesan _______ pas lagi bokek.'
                 }
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}

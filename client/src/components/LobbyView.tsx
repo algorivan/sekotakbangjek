@@ -25,7 +25,7 @@ interface LobbyViewProps {
   onStartGame: () => void;
   onAddCustomPrompt: (
     payload: {
-      gameId: 'bacotan' | 'ngibul';
+      gameId: 'bacotan' | 'ngibul' | 'coretan';
       era: '2000s' | '2010s' | '2020s';
       rating: ContentRating;
       prompt: string;
@@ -236,7 +236,7 @@ export function LobbyView({
               {(
                 [
                   { id: 'single', label: '1 GAME' },
-                  { id: 'marathon', label: 'MARATHON 3 GAME' },
+                  { id: 'marathon', label: 'MARATHON 4 GAME' },
                 ] as Array<{ id: PlayFormat; label: string }>
               ).map((opt) => (
                 <button
@@ -260,7 +260,7 @@ export function LobbyView({
             <div className="setting-group">
               <div className="field-label">MINI-GAME</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {(['bacotan', 'ngibul', 'linimasa'] as GameId[]).map((gid) => {
+                {(['bacotan', 'ngibul', 'coretan', 'linimasa'] as GameId[]).map((gid) => {
                   const meta = GAME_METADATA[gid];
                   const active = room.settings.gameId === gid;
                   return (
@@ -294,7 +294,7 @@ export function LobbyView({
             </div>
           ) : (
             <div className="paper-note" style={{ marginBottom: 14, background: 'hsl(44, 88%, 85%)', fontWeight: 800 }}>
-              MARATHON: BACOTAN → NGIBUL → LINIMASA
+              MARATHON: BACOTAN → NGIBUL → CORETAN → LINIMASA
             </div>
           )}
 

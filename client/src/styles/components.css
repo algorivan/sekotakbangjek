@@ -345,7 +345,7 @@
 
 .game-pills-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 10px;
 }
 
@@ -1067,6 +1067,197 @@
   overflow-y: auto;
 }
 
+/* ======================== CORETAN: PRO CANVAS & GALLERY ======================== */
+
+.pro-canvas-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+
+.drawing-toolbar {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.drawing-toolbar.bottom {
+  background: var(--paper-white);
+  border: var(--border-ink);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+}
+
+.tool-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tool-label {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--ink-muted);
+  margin-right: 2px;
+}
+
+.tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 6px 10px;
+  background: var(--chrome-win);
+  color: var(--ink-dark);
+  border: 2px solid var(--ink-dark);
+  border-radius: var(--radius-sm);
+  box-shadow: 2px 2px 0 var(--ink-dark);
+  cursor: pointer;
+}
+
+.tool-btn.active {
+  background: var(--accent-amber);
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink-dark);
+}
+
+.tool-btn.danger {
+  background: var(--paper-white);
+  color: var(--accent-vermilion);
+}
+
+.tool-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.paper-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--ink-dark);
+  display: inline-block;
+}
+
+.pro-canvas-frame {
+  width: 100%;
+  max-width: 540px;
+  border: 4px solid var(--ink-dark);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-hard);
+  overflow: hidden;
+  background: #fffdf5;
+}
+
+.pro-draw-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.pro-palette-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px 8px;
+  background: var(--paper-white);
+  border: var(--border-ink);
+  border-radius: var(--radius-sm);
+  width: 100%;
+}
+
+.duel-grid.trio {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.artwork-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: stretch;
+  text-align: left;
+}
+
+.artwork-frame {
+  width: 100%;
+  border: 3px solid var(--ink-dark);
+  border-radius: var(--radius-sm);
+  background: #fffdf5;
+  overflow: hidden;
+  box-shadow: var(--shadow-hard-sm);
+}
+
+.artwork-duel-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: #fffdf5;
+}
+
+.artwork-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: var(--ink-dark);
+  margin-top: 10px;
+  text-align: center;
+}
+
+.coretan-final-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 14px;
+}
+
+.gallery-card {
+  background: var(--paper-white);
+  border: var(--border-thick);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-hard-sm);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gallery-thumb-btn {
+  padding: 0;
+  border: 2px solid var(--ink-dark);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  cursor: zoom-in;
+  background: #fffdf5;
+}
+
+.gallery-card-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: var(--ink-dark);
+}
+
 /* ======================== RESPONSIVE ======================== */
 
 @media (max-width: 860px) {
@@ -1074,6 +1265,7 @@
   .landing-split,
   .lobby-grid,
   .duel-grid,
+  .duel-grid.trio,
   .ngibul-grid,
   .awards-grid {
     grid-template-columns: 1fr;

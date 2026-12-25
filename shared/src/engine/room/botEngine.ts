@@ -287,8 +287,18 @@ export function generateBotBacotanAnswer(
   persona: BotPersona,
   rating: ContentRating,
   isFinal: boolean,
-  usedAnswers: Set<string>
+  usedAnswers: Set<string>,
+  promptBotReplies?: string[]
 ): string {
+  if (promptBotReplies && promptBotReplies.length > 0) {
+    const freshPromptReplies = promptBotReplies.filter(
+      (item) => !usedAnswers.has(item.trim().toLowerCase())
+    );
+    if (freshPromptReplies.length > 0) {
+      return pickRandom(freshPromptReplies);
+    }
+  }
+
   const pool = isFinal
     ? persona.finalAcronymReplies
     : rating === 'pedas'

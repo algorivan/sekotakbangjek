@@ -40,14 +40,14 @@ export function createAppServer(options?: { testFastMode?: boolean }): AppServer
 
   const app = express();
   app.use(cors());
-  app.use(express.json({ limit: '512kb' }));
+  app.use(express.json({ limit: '2mb' }));
 
   const httpServer = http.createServer(app);
   const io = new SocketIOServer<ClientToServerEvents, ServerToClientEvents>(httpServer, {
     cors: { origin: '*' },
     pingInterval: 20_000,
     pingTimeout: 25_000,
-    maxHttpBufferSize: 512_000,
+    maxHttpBufferSize: 2_000_000,
   });
 
   let gameController!: GameController;
@@ -500,6 +500,46 @@ export function createAppServer(options?: { testFastMode?: boolean }): AppServer
         payload?.choiceId ?? ''
       );
       if (!res.ok) return reply(ack, { ok: false, error: res.error ?? 'Gagal kirim jawaban final.' });
+      reply(ack, { ok: true, data: {} });
+    });
+
+    /* ===================== CORETAN ===================== */
+
+    socket.on('coretan:submitDrawing', (payload, ack) => {
+      const session = roomManager.getSessionBySocket(socket.id);
+      if (!session) return reply(ack, { ok: false, error: 'Sesi tidak ditemukan.' });
+      const res = gameController.handleCoretanSubmitDrawing(
+        session.room,
+        session.participant,
+        payload?.promptId ?? '',
+        payload?.title ?? '',
+        payload?.imageDataUrl ?? ''
+      );
+      if (!res.ok) return reply(ack, { ok: false, error: res.error ?? 'Gagal kirim gambar.' });
+      reply(ack, { ok: true, data: {} });
+    });
+
+    socket.on('coretan:vote', (payload, ack) => {
+      const session = roomManager.getSessionBySocket(socket.id);
+      if (!session) return reply(ack, { ok: false, error: 'Sesi tidak ditemukan.' });
+      const res = gameController.handleCoretanVote(
+        session.room,
+        session.participant,
+        payload?.optionId ?? ''
+      );
+      if (!res.ok) return reply(ack, { ok: false, error: res.error ?? 'Gagal vote gambar.' });
+      reply(ack, { ok: true, data: {} });
+    });
+
+    socket.on('coretan:voteFinal', (payload, ack) => {
+      const session = roomManager.getSessionBySocket(socket.id);
+      if (!session) return reply(ack, { ok: false, error: 'Sesi tidak ditemukan.' });
+      const res = gameController.handleCoretanFinalVote(
+        session.room,
+        session.participant,
+        payload ?? {}
+      );
+      if (!res.ok) return reply(ack, { ok: false, error: res.error ?? 'Gagal kirim medali.' });
       reply(ack, { ok: true, data: {} });
     });
 

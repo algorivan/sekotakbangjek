@@ -3,9 +3,11 @@ import type { PodiumView as PodiumViewData } from '@sekotakbangjek/shared';
 import { soundEngine } from '../audio/soundEngine';
 import { AvatarDisplay } from './AvatarDisplay';
 import { AnimatedNumber, ConfettiBurst } from './VisualEffects';
+import { ArtworkGallery } from './ArtworkGallery';
 
 interface PodiumViewProps {
   podium: PodiumViewData;
+  roomCode: string;
   canControl: boolean;
   onNextOrReplay: () => void;
   onReturnToLobby: () => void;
@@ -13,6 +15,7 @@ interface PodiumViewProps {
 
 export function PodiumView({
   podium,
+  roomCode,
   canControl,
   onNextOrReplay,
   onReturnToLobby,
@@ -127,6 +130,11 @@ export function PodiumView({
             </div>
           </div>
         </section>
+      )}
+
+      {/* CORETAN Artwork Gallery & PNG Export */}
+      {podium.gallery && podium.gallery.length > 0 && (
+        <ArtworkGallery items={podium.gallery} roomCode={roomCode} />
       )}
 
       {/* Host Actions */}

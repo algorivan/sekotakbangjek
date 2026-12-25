@@ -596,6 +596,49 @@ export class GameRoomDO implements DurableObject {
         reply({ ok: true, data: {} });
         return;
       }
+
+      /* ===================== CORETAN ===================== */
+
+      case 'coretan:submitDrawing': {
+        const session = this.roomManager.getSessionBySocket(socketId);
+        if (!session) return reply({ ok: false, error: 'Sesi tidak ditemukan.' });
+        const res = this.gameController.handleCoretanSubmitDrawing(
+          session.room,
+          session.participant,
+          String(p.promptId ?? ''),
+          String(p.title ?? ''),
+          String(p.imageDataUrl ?? '')
+        );
+        if (!res.ok) return reply({ ok: false, error: res.error ?? 'Gagal kirim gambar.' });
+        reply({ ok: true, data: {} });
+        return;
+      }
+
+      case 'coretan:vote': {
+        const session = this.roomManager.getSessionBySocket(socketId);
+        if (!session) return reply({ ok: false, error: 'Sesi tidak ditemukan.' });
+        const res = this.gameController.handleCoretanVote(
+          session.room,
+          session.participant,
+          String(p.optionId ?? '')
+        );
+        if (!res.ok) return reply({ ok: false, error: res.error ?? 'Gagal vote gambar.' });
+        reply({ ok: true, data: {} });
+        return;
+      }
+
+      case 'coretan:voteFinal': {
+        const session = this.roomManager.getSessionBySocket(socketId);
+        if (!session) return reply({ ok: false, error: 'Sesi tidak ditemukan.' });
+        const res = this.gameController.handleCoretanFinalVote(
+          session.room,
+          session.participant,
+          p as { gold?: string; silver?: string; bronze?: string }
+        );
+        if (!res.ok) return reply({ ok: false, error: res.error ?? 'Gagal kirim medali.' });
+        reply({ ok: true, data: {} });
+        return;
+      }
     }
   }
 }

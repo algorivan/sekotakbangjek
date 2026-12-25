@@ -7,6 +7,7 @@ import type {
   TimerSpeed,
 } from '../../types.js';
 import { MC_COMMENTS } from '../content/bacotanPrompts.js';
+import { MC_COMMENTS_CORETAN } from '../content/coretanPrompts.js';
 import {
   buildBacotanView,
   createBacotanState,
@@ -47,6 +48,21 @@ import {
   type LinimasaState,
 } from './linimasaEngine.js';
 import {
+  buildCoretanView,
+  collectCoretanGallery,
+  createCoretanState,
+  fillMissingCoretanDrawings,
+  generateBotCoretanSubmission,
+  getEligibleCoretanVoters,
+  prepareCoretanRound,
+  scoreCoretanFinal,
+  scoreCurrentCoretanMatchup,
+  submitCoretanDrawing,
+  submitCoretanFinalVote,
+  submitCoretanVote,
+  type CoretanState,
+} from './coretanEngine.js';
+import {
   generateBotBacotanAnswer,
   generateBotNgibulLie,
   generateBotOrderGuess,
@@ -65,6 +81,7 @@ import {
 export interface GameTimerProfile {
   introMs: number;
   writeMs: number;
+  drawMs: number;
   voteMs: number;
   revealMs: number;
   scoreboardMs: number;
@@ -79,6 +96,7 @@ export function getTimerProfile(speed: TimerSpeed): GameTimerProfile {
     return {
       introMs: 3800,
       writeMs: 65000,
+      drawMs: 95000,
       voteMs: 30000,
       revealMs: 6500,
       scoreboardMs: 5500,
@@ -92,6 +110,7 @@ export function getTimerProfile(speed: TimerSpeed): GameTimerProfile {
     return {
       introMs: 2500,
       writeMs: 30000,
+      drawMs: 45000,
       voteMs: 16000,
       revealMs: 4500,
       scoreboardMs: 4000,
@@ -104,6 +123,7 @@ export function getTimerProfile(speed: TimerSpeed): GameTimerProfile {
   return {
     introMs: 3200,
     writeMs: 48000,
+    drawMs: 70000,
     voteMs: 24000,
     revealMs: 5500,
     scoreboardMs: 5000,
@@ -139,6 +159,7 @@ export class GameController {
       return {
         introMs: 60,
         writeMs: 3000,
+        drawMs: 3000,
         voteMs: 3000,
         revealMs: 80,
         scoreboardMs: 80,
@@ -198,7 +219,7 @@ export class GameController {
     room.podium = null;
 
     if (room.settings.playFormat === 'marathon') {
-      room.marathonQueue = ['bacotan', 'ngibul', 'linimasa'];
+      room.marathonQueue = ['bacotan', 'ngibul', 'coretan', 'linimasa'];
       room.marathonIndex = 0;
     } else {
       room.marathonQueue = [room.settings.gameId];
@@ -221,6 +242,7 @@ export class GameController {
     room.bacotanState = null;
     room.ngibulState = null;
     room.linimasaState = null;
+    room.coretanState = null;
 
     const gameId = this.getActiveGameId(room);
     const profile = this.getProfile(room);
@@ -233,6 +255,10 @@ export class GameController {
       const state = createNgibulState(room);
       room.ngibulState = state;
       this.schedulePhase(room, profile.introMs, () => this.startNgibulRound(room, 1));
+    } else if (gameId === 'coretan') {
+      const state = createCoretanState(room);
+      room.coretanState = state;
+      this.schedulePhase(room, profile.introMs, () => this.startCoretanRound(room, 1));
     } else {
       const state = createLinimasaState(room);
       room.linimasaState = state;
@@ -248,6 +274,7 @@ export class GameController {
     room.bacotanState = null;
     room.ngibulState = null;
     room.linimasaState = null;
+    room.coretanState = null;
     room.podium = null;
     for (const p of room.participants.values()) {
       p.score = 0;
@@ -284,6 +311,10 @@ export class GameController {
       this.advanceLinimasa(room, room.linimasaState as LinimasaState);
       return { ok: true };
     }
+    if (gameId === 'coretan' && room.coretanState) {
+      this.advanceCoretan(room, room.coretanState as CoretanState);
+      return { ok: true };
+    }
 
     return { ok: false, error: 'Tidak ada fase aktif.' };
   }
@@ -311,7 +342,13 @@ export class GameController {
         if (room.bacotanState !== state) return;
         const persona = getBotPersona(bot.botPersonaId);
         if (state.subPhase === 'final_write' && state.finalPrompt) {
-          const ans = generateBotBacotanAnswer(persona, room.settings.contentRating, true, used);
+          const ans = generateBotBacotanAnswer(
+            persona,
+            room.settings.contentRating,
+            true,
+            used,
+            state.finalPrompt.botReplies
+          );
           used.add(ans.toLowerCase());
           const res = submitBacotanAnswer(room, state, bot.id, state.finalPrompt.id, ans);
           if (res.ok) {
@@ -323,7 +360,13 @@ export class GameController {
           let allDone = false;
           for (const m of assigned) {
             if (!m.answers.has(bot.id)) {
-              const ans = generateBotBacotanAnswer(persona, room.settings.contentRating, false, used);
+              const ans = generateBotBacotanAnswer(
+                persona,
+                room.settings.contentRating,
+                false,
+                used,
+                m.botReplies
+              );
               used.add(ans.toLowerCase());
               const res = submitBacotanAnswer(room, state, bot.id, m.promptId, ans);
               if (res.allDone) allDone = true;
@@ -863,6 +906,229 @@ export class GameController {
     }
   }
 
+  /* ===================== CORETAN FLOW ===================== */
+
+  private startCoretanRound(room: InternalRoom, round: 1 | 2 | 3): void {
+    const state = room.coretanState as CoretanState | null;
+    if (!state) return;
+
+    prepareCoretanRound(room, state, round);
+    const profile = this.getProfile(room);
+
+    this.schedulePhase(room, profile.drawMs, () => this.finishCoretanDraw(room));
+    this.scheduleCoretanBotDraws(room, state);
+    this.onRoomChanged(room);
+  }
+
+  private scheduleCoretanBotDraws(room: InternalRoom, state: CoretanState): void {
+    const bots = this.getActivePlayers(room).filter((p) => p.isBot);
+    const usedTitles = new Set<string>();
+
+    for (const bot of bots) {
+      this.scheduleBot(room, () => {
+        if (room.coretanState !== state) return;
+        if (state.subPhase === 'final_draw' && state.finalPrompt) {
+          if (state.finalSubmissions.has(bot.id)) return;
+          const sub = generateBotCoretanSubmission(
+            bot,
+            state.finalPrompt.id,
+            state.finalPrompt.botTitles,
+            usedTitles
+          );
+          usedTitles.add(sub.title.toLowerCase());
+          const res = submitCoretanDrawing(
+            room,
+            state,
+            bot.id,
+            state.finalPrompt.id,
+            sub.title,
+            sub.imageDataUrl
+          );
+          if (res.ok) {
+            this.onRoomChanged(room);
+            if (res.allDone) this.finishCoretanDraw(room);
+          }
+        } else if (state.subPhase === 'draw') {
+          const assigned = state.matchups.find((m) => m.authorIds.includes(bot.id));
+          if (!assigned || assigned.submissions.has(bot.id)) return;
+          const sub = generateBotCoretanSubmission(
+            bot,
+            assigned.promptId,
+            assigned.botTitles,
+            usedTitles
+          );
+          usedTitles.add(sub.title.toLowerCase());
+          const res = submitCoretanDrawing(
+            room,
+            state,
+            bot.id,
+            assigned.promptId,
+            sub.title,
+            sub.imageDataUrl
+          );
+          if (res.ok) {
+            this.onRoomChanged(room);
+            if (res.allDone) this.finishCoretanDraw(room);
+          }
+        }
+      });
+    }
+  }
+
+  private finishCoretanDraw(room: InternalRoom): void {
+    const state = room.coretanState as CoretanState | null;
+    if (!state || (state.subPhase !== 'draw' && state.subPhase !== 'final_draw')) return;
+
+    fillMissingCoretanDrawings(room, state);
+
+    if (state.subPhase === 'final_draw') {
+      state.subPhase = 'final_vote';
+      state.mcComment =
+        room.settings.contentRating === 'pedas'
+          ? 'Pameran Akbar dibuka! Kasih medali EMAS, PERAK, dan PERUNGGU ke karya lawan paling pecah!'
+          : 'Saatnya memilih karya favorit! Berikan medali Emas, Perak, dan Perunggu.';
+      const profile = this.getProfile(room);
+      this.schedulePhase(room, profile.voteMs + 8000, () => this.finishCoretanFinalVote(room));
+      this.scheduleCoretanBotFinalVotes(room, state);
+      this.onRoomChanged(room);
+      return;
+    }
+
+    state.currentMatchupIndex = 0;
+    this.showCoretanMatchupVote(room);
+  }
+
+  private showCoretanMatchupVote(room: InternalRoom): void {
+    const state = room.coretanState as CoretanState | null;
+    if (!state) return;
+
+    const matchup = state.matchups[state.currentMatchupIndex];
+    if (!matchup) {
+      this.showCoretanScoreboard(room);
+      return;
+    }
+
+    state.subPhase = 'vote';
+    state.mcComment = MC_COMMENTS_CORETAN[room.settings.contentRating].vote;
+    const profile = this.getProfile(room);
+    this.schedulePhase(room, profile.voteMs, () => this.finishCoretanMatchupVote(room));
+
+    const eligibleBots = getEligibleCoretanVoters(room, state).filter((p) => p.isBot);
+    for (const bot of eligibleBots) {
+      this.scheduleBot(room, () => {
+        if (room.coretanState !== state || state.subPhase !== 'vote') return;
+        const validOpts = matchup.optionOrder.filter((o) => o.authorId !== bot.id);
+        if (validOpts.length === 0) return;
+        const chosen = pickRandom(validOpts);
+        const res = submitCoretanVote(room, state, bot, chosen.optionId);
+        if (res.ok) {
+          this.onRoomChanged(room);
+          if (res.allDone) this.finishCoretanMatchupVote(room);
+        }
+      });
+    }
+
+    this.onRoomChanged(room);
+  }
+
+  private finishCoretanMatchupVote(room: InternalRoom): void {
+    const state = room.coretanState as CoretanState | null;
+    if (!state || state.subPhase !== 'vote') return;
+
+    scoreCurrentCoretanMatchup(room, state);
+    state.subPhase = 'reveal';
+    const profile = this.getProfile(room);
+    this.schedulePhase(room, profile.revealMs, () => this.nextCoretanAfterReveal(room));
+    this.onRoomChanged(room);
+  }
+
+  private nextCoretanAfterReveal(room: InternalRoom): void {
+    const state = room.coretanState as CoretanState | null;
+    if (!state) return;
+
+    if (state.currentMatchupIndex + 1 < state.matchups.length) {
+      state.currentMatchupIndex += 1;
+      this.showCoretanMatchupVote(room);
+    } else {
+      this.showCoretanScoreboard(room);
+    }
+  }
+
+  private showCoretanScoreboard(room: InternalRoom): void {
+    const state = room.coretanState as CoretanState | null;
+    if (!state) return;
+
+    state.subPhase = 'scoreboard';
+    state.mcComment = MC_COMMENTS_CORETAN[room.settings.contentRating].scoreboard;
+    const profile = this.getProfile(room);
+    const nextRound = state.round === 1 ? 2 : 3;
+    this.schedulePhase(room, profile.scoreboardMs, () => this.startCoretanRound(room, nextRound));
+    this.onRoomChanged(room);
+  }
+
+  private scheduleCoretanBotFinalVotes(room: InternalRoom, state: CoretanState): void {
+    const bots = this.getActivePlayers(room).filter((p) => p.isBot);
+    for (const bot of bots) {
+      this.scheduleBot(room, () => {
+        if (room.coretanState !== state || state.subPhase !== 'final_vote') return;
+        const others = state.finalEntries.filter((e) => e.authorId !== bot.id);
+        if (others.length === 0) return;
+        const shuffled = [...others].sort(() => Math.random() - 0.5);
+        const res = submitCoretanFinalVote(room, state, bot, {
+          gold: shuffled[0]?.entryId,
+          silver: shuffled[1]?.entryId,
+          bronze: shuffled[2]?.entryId,
+        });
+        if (res.ok) {
+          this.onRoomChanged(room);
+          if (res.allDone) this.finishCoretanFinalVote(room);
+        }
+      });
+    }
+  }
+
+  private finishCoretanFinalVote(room: InternalRoom): void {
+    const state = room.coretanState as CoretanState | null;
+    if (!state || state.subPhase !== 'final_vote') return;
+
+    scoreCoretanFinal(room, state);
+    state.subPhase = 'final_reveal';
+    const profile = this.getProfile(room);
+    this.schedulePhase(room, profile.revealMs + 2500, () =>
+      this.completeCurrentMiniGame(room, 'coretan')
+    );
+    this.onRoomChanged(room);
+  }
+
+  private advanceCoretan(room: InternalRoom, state: CoretanState): void {
+    switch (state.subPhase) {
+      case 'intro':
+        this.startCoretanRound(room, 1);
+        break;
+      case 'draw':
+      case 'final_draw':
+        this.finishCoretanDraw(room);
+        break;
+      case 'vote':
+        this.finishCoretanMatchupVote(room);
+        break;
+      case 'reveal':
+        this.nextCoretanAfterReveal(room);
+        break;
+      case 'scoreboard':
+        if (state.round === 1) this.startCoretanRound(room, 2);
+        else if (state.round === 2) this.startCoretanRound(room, 3);
+        else this.completeCurrentMiniGame(room, 'coretan');
+        break;
+      case 'final_vote':
+        this.finishCoretanFinalVote(room);
+        break;
+      case 'final_reveal':
+        this.completeCurrentMiniGame(room, 'coretan');
+        break;
+    }
+  }
+
   /* ===================== PLAYER ACTION HANDLERS ===================== */
 
   public handleBacotanSubmitAnswer(
@@ -985,6 +1251,49 @@ export class GameController {
     return res;
   }
 
+  public handleCoretanSubmitDrawing(
+    room: InternalRoom,
+    player: InternalParticipant,
+    promptId: string,
+    title: string,
+    imageDataUrl: string
+  ) {
+    const state = room.coretanState as CoretanState | null;
+    if (!state) return { ok: false, error: 'CORETAN tidak sedang aktif.' };
+    const res = submitCoretanDrawing(room, state, player.id, promptId, title, imageDataUrl);
+    if (res.ok) {
+      this.onRoomChanged(room);
+      if (res.allDone) this.finishCoretanDraw(room);
+    }
+    return res;
+  }
+
+  public handleCoretanVote(room: InternalRoom, participant: InternalParticipant, optionId: string) {
+    const state = room.coretanState as CoretanState | null;
+    if (!state) return { ok: false, error: 'CORETAN tidak sedang aktif.' };
+    const res = submitCoretanVote(room, state, participant, optionId);
+    if (res.ok) {
+      this.onRoomChanged(room);
+      if (res.allDone) this.finishCoretanMatchupVote(room);
+    }
+    return res;
+  }
+
+  public handleCoretanFinalVote(
+    room: InternalRoom,
+    participant: InternalParticipant,
+    medals: { gold?: string; silver?: string; bronze?: string }
+  ) {
+    const state = room.coretanState as CoretanState | null;
+    if (!state) return { ok: false, error: 'CORETAN tidak sedang aktif.' };
+    const res = submitCoretanFinalVote(room, state, participant, medals);
+    if (res.ok) {
+      this.onRoomChanged(room);
+      if (res.allDone) this.finishCoretanFinalVote(room);
+    }
+    return res;
+  }
+
   /* ===================== PODIUM & GELAR TONGKRONGAN ===================== */
 
   private completeCurrentMiniGame(room: InternalRoom, completedGameId: GameId): void {
@@ -1018,6 +1327,11 @@ export class GameController {
           ? `RESMI! ${champion?.name ?? 'Warga +62'} jadi penguasa billing malam ini! Yang kalah cuci piring.`
           : `Selamat untuk ${champion?.name ?? 'Warga +62'} yang memuncaki podium malam ini!`;
 
+    const gallery =
+      completedGameId === 'coretan' && room.coretanState
+        ? collectCoretanGallery(room.coretanState as CoretanState)
+        : undefined;
+
     room.phase = 'podium';
     room.podium = {
       completedGameId,
@@ -1037,6 +1351,7 @@ export class GameController {
       })),
       awards,
       mcClosing,
+      gallery,
     };
 
     this.onRoomChanged(room);
@@ -1051,6 +1366,22 @@ export class GameController {
 
     const byTop = (selector: (p: InternalParticipant) => number) =>
       [...players].sort((a, b) => selector(b) - selector(a))[0];
+
+    // 0. Picasso Billing Warnet (CORETAN)
+    const topArtist = byTop(
+      (p) => p.stats.coretanVotesReceived + p.stats.coretanSapuBersihCount * 3
+    );
+    if (topArtist && (topArtist.stats.coretanVotesReceived > 0 || completedGameId === 'coretan')) {
+      awards.push({
+        id: 'picasso-warnet',
+        title: 'PICASSO BILLING WARNET',
+        subtitle: 'Karya gambar paling banyak disorak warga',
+        winnerId: topArtist.id,
+        winnerName: topArtist.name,
+        winnerAvatar: topArtist.avatar,
+        statText: `${topArtist.stats.coretanVotesReceived} vote • ${topArtist.stats.coretanSapuBersihCount} Sapu Bersih`,
+      });
+    }
 
     // 1. Mulut Terpedas / Raja Bacot
     const topBacot = byTop((p) => p.stats.bacotanVotesReceived + p.stats.sapuBersihCount * 3);
@@ -1149,6 +1480,8 @@ export class GameController {
         game = buildNgibulView(room, room.ngibulState as NgibulState, viewer);
       } else if (gameId === 'linimasa' && room.linimasaState) {
         game = buildLinimasaView(room, room.linimasaState as LinimasaState, viewer);
+      } else if (gameId === 'coretan' && room.coretanState) {
+        game = buildCoretanView(room, room.coretanState as CoretanState, viewer);
       }
     }
 

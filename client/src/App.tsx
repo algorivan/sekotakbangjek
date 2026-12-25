@@ -25,6 +25,7 @@ import { ReactionAndSoundDock } from './components/ReactionAndSoundDock';
 import { BacotanStage } from './components/games/BacotanStage';
 import { NgibulStage } from './components/games/NgibulStage';
 import { LinimasaStage } from './components/games/LinimasaStage';
+import { CoretanStage } from './components/games/CoretanStage';
 
 function extractInitialRoomCode(): string {
   if (typeof window === 'undefined') return '';
@@ -123,7 +124,11 @@ export function App() {
 
       const phaseKey = `${nextState.phase}:${nextState.game?.gameId ?? ''}:${nextState.game?.subPhase ?? ''}:${
         nextState.game?.round ?? ''
-      }:${nextState.game?.gameId === 'bacotan' ? nextState.game.matchupIndex : nextState.game?.questionIndex ?? ''}`;
+      }:${
+        nextState.game?.gameId === 'bacotan' || nextState.game?.gameId === 'coretan'
+          ? nextState.game.matchupIndex
+          : nextState.game?.questionIndex ?? ''
+      }`;
 
       if (phaseKey !== prevPhaseKeyRef.current) {
         prevPhaseKeyRef.current = phaseKey;
@@ -146,7 +151,7 @@ export function App() {
             setTimeout(() => soundEngine.playMcLine(mcIntro), 650);
           } else if (sp === 'reveal' || sp === 'final_reveal') {
             if (
-              nextState.game.gameId === 'bacotan' &&
+              (nextState.game.gameId === 'bacotan' || nextState.game.gameId === 'coretan') &&
               nextState.game.currentMatchup?.options.some((o) => o.isSapuBersih)
             ) {
               soundEngine.playCue('sapuBersih');
@@ -489,10 +494,33 @@ export function App() {
                 }
               />
             )}
+
+            {room.game.gameId === 'coretan' && (
+              <CoretanStage
+                room={room}
+                game={room.game}
+                onSubmitDrawing={(promptId, title, imageDataUrl, cb) =>
+                  socket.emit('coretan:submitDrawing', { promptId, title, imageDataUrl }, (res) =>
+                    cb(res.ok ? undefined : res.error)
+                  )
+                }
+                onVote={(optionId, cb) =>
+                  socket.emit('coretan:vote', { optionId }, (res) =>
+                    cb(res.ok ? undefined : res.error)
+                  )
+                }
+                onVoteFinal={(medals, cb) =>
+                  socket.emit('coretan:voteFinal', medals, (res) =>
+                    cb(res.ok ? undefined : res.error)
+                  )
+                }
+              />
+            )}
           </div>
         ) : room.phase === 'podium' && room.podium ? (
           <PodiumView
             podium={room.podium}
+            roomCode={room.roomCode}
             canControl={room.me.canControlRoom}
             onNextOrReplay={() => socket.emit('game:hostNext')}
             onReturnToLobby={() => socket.emit('game:returnToLobby')}

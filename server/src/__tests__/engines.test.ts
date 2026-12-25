@@ -25,6 +25,16 @@ import {
   submitLinimasaOrder,
   submitLinimasaWager,
   submitLinimasaYear,
+  createCoretanState,
+  prepareCoretanRound,
+  submitCoretanDrawing,
+  fillMissingCoretanDrawings,
+  submitCoretanVote,
+  scoreCurrentCoretanMatchup,
+  submitCoretanFinalVote,
+  scoreCoretanFinal,
+  collectCoretanGallery,
+  generateBotDrawingDataUrl,
 } from '@sekotakbangjek/shared';
 
 function createRoomWith4Players() {
@@ -164,5 +174,94 @@ describe('LINIMASA Engine', () => {
 
     expect(players[0].score).toBe(p0ScoreBeforeFinal * 2);
     expect(players[1].score).toBe(0);
+  });
+});
+
+describe('CORETAN Engine', () => {
+  it('pairs 4 players into two 1v1 duels, validates drawing payloads, awards Sapu Bersih +500, scores final medals, and archives gallery', () => {
+    const { room, players } = createRoomWith4Players();
+    const state = createCoretanState(room);
+    prepareCoretanRound(room, state, 1);
+
+    expect(state.matchups).toHaveLength(2);
+    for (const p of players) {
+      const assigned = state.matchups.filter((m) => m.authorIds.includes(p.id));
+      expect(assigned).toHaveLength(1);
+    }
+
+    const m0 = state.matchups[0];
+    const validArt = generateBotDrawingDataUrl('anak-warnet-07', 'test-art-1', 'Karya 1');
+    const validArt2 = generateBotDrawingDataUrl('siska-jaksel', 'test-art-2', 'Karya 2');
+
+    // Reject invalid dataUrl
+    const badRes = submitCoretanDrawing(room, state, m0.authorIds[0], m0.promptId, 'Judul', 'not-a-data-url');
+    expect(badRes.ok).toBe(false);
+
+    // Accept valid drawings
+    expect(submitCoretanDrawing(room, state, m0.authorIds[0], m0.promptId, 'Khodam Warnet', validArt).ok).toBe(true);
+    expect(submitCoretanDrawing(room, state, m0.authorIds[1], m0.promptId, 'Monster Billing', validArt2).ok).toBe(true);
+    fillMissingCoretanDrawings(room, state);
+
+    state.subPhase = 'vote';
+    state.currentMatchupIndex = 0;
+
+    // Both non-authors vote for author 0 -> Sapu Bersih!
+    const targetOpt = m0.optionOrder.find((o) => o.authorId === m0.authorIds[0])!;
+    const voters = players.filter((p) => !m0.authorIds.includes(p.id));
+    for (const v of voters) {
+      expect(submitCoretanVote(room, state, v, targetOpt.optionId).ok).toBe(true);
+    }
+    scoreCurrentCoretanMatchup(room, state);
+    expect(m0.sapuBersihAuthorId).toBe(m0.authorIds[0]);
+    expect(m0.pointsByAuthor.get(m0.authorIds[0])).toBe(1500);
+
+    // Round 3 Final Pameran Akbar
+    prepareCoretanRound(room, state, 3);
+    expect(state.subPhase).toBe('final_draw');
+    for (const p of players) {
+      expect(
+        submitCoretanDrawing(
+          room,
+          state,
+          p.id,
+          state.finalPrompt!.id,
+          `Final ${p.name}`,
+          generateBotDrawingDataUrl('genz-ngab', p.id, p.name)
+        ).ok
+      ).toBe(true);
+    }
+    fillMissingCoretanDrawings(room, state);
+    state.subPhase = 'final_vote';
+
+    const p0Entry = state.finalEntries.find((e) => e.authorId === players[0].id)!;
+    expect(submitCoretanFinalVote(room, state, players[1], { gold: p0Entry.entryId }).ok).toBe(true);
+    scoreCoretanFinal(room, state);
+    expect(p0Entry.pointsEarned).toBe(600);
+
+    const gallery = collectCoretanGallery(state);
+    expect(gallery.length).toBe(6); // 2 from scored matchup 0 + 4 from final
+    expect(gallery[0].isSapuBersih).toBe(true);
+  });
+
+  it('pairs 3 players into a single Trio Duel so every player draws 1 artwork per round', () => {
+    const rm = new RoomManager();
+    const { room, participant: p1 } = rm.createRoom('s1', 'all_in_one', 'Andi');
+    const p2 = rm.joinRoom('s2', room.roomCode, 'Budi', { type: 'preset', presetId: 'anak-warnet' });
+    const p3 = rm.joinRoom('s3', room.roomCode, 'Citra', { type: 'preset', presetId: 'anak-jaksel' });
+    if (!p2.ok || !p3.ok) throw new Error('Join failed');
+
+    const state = createCoretanState(room);
+    prepareCoretanRound(room, state, 1);
+    expect(state.matchups).toHaveLength(1);
+    expect(state.matchups[0].authorIds).toHaveLength(3);
+
+    fillMissingCoretanDrawings(room, state);
+    state.subPhase = 'vote';
+
+    // Self-vote must be rejected, opponent vote accepted
+    const ownOpt = state.matchups[0].optionOrder.find((o) => o.authorId === p1.id)!;
+    const oppOpt = state.matchups[0].optionOrder.find((o) => o.authorId !== p1.id)!;
+    expect(submitCoretanVote(room, state, p1, ownOpt.optionId).ok).toBe(false);
+    expect(submitCoretanVote(room, state, p1, oppOpt.optionId).ok).toBe(true);
   });
 });

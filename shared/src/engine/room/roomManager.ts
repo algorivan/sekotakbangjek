@@ -131,6 +131,7 @@ export class RoomManager {
       bacotanState: null,
       ngibulState: null,
       linimasaState: null,
+      coretanState: null,
       podium: null,
     };
 
@@ -328,7 +329,7 @@ export class RoomManager {
       return { ok: false, error: 'Pengaturan hanya bisa diubah di Lobby.' };
     }
 
-    if (patch.gameId && ['bacotan', 'ngibul', 'linimasa'].includes(patch.gameId)) {
+    if (patch.gameId && ['bacotan', 'ngibul', 'linimasa', 'coretan'].includes(patch.gameId)) {
       room.settings.gameId = patch.gameId;
     }
     if (patch.playFormat && ['single', 'marathon'].includes(patch.playFormat)) {
@@ -448,7 +449,7 @@ export class RoomManager {
   public addCustomPrompt(
     room: InternalRoom,
     payload: {
-      gameId: 'bacotan' | 'ngibul';
+      gameId: 'bacotan' | 'ngibul' | 'coretan';
       era: EraTag;
       rating: ContentRating;
       prompt: string;

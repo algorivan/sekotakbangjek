@@ -122,6 +122,12 @@ export function isEquivalentIndonesianAnswer(a: string, b: string): boolean {
   const compactB = normB.replace(/\s+/g, '');
   if (compactA === compactB) return true;
 
+  const digitsA = compactA.replace(/\D+/g, '');
+  const digitsB = compactB.replace(/\D+/g, '');
+  if ((digitsA || digitsB) && digitsA !== digitsB) {
+    return false;
+  }
+
   const maxLen = Math.max(compactA.length, compactB.length);
   if (maxLen >= 5) {
     const dist = levenshteinDistance(compactA, compactB);

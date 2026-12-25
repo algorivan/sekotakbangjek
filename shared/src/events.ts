@@ -77,7 +77,7 @@ export interface ClientToServerEvents {
 
   'room:addCustomPrompt': (
     payload: {
-      gameId: 'bacotan' | 'ngibul';
+      gameId: 'bacotan' | 'ngibul' | 'coretan';
       era: EraTag;
       rating: ContentRating;
       prompt: string;
@@ -148,6 +148,20 @@ export interface ClientToServerEvents {
   ) => void;
   'linimasa:submitFinalAnswer': (
     payload: { choiceId: string },
+    ack?: (res: AckResponse) => void
+  ) => void;
+
+  // CORETAN actions
+  'coretan:submitDrawing': (
+    payload: { promptId: string; title: string; imageDataUrl: string },
+    ack?: (res: AckResponse) => void
+  ) => void;
+  'coretan:vote': (
+    payload: { optionId: string },
+    ack?: (res: AckResponse) => void
+  ) => void;
+  'coretan:voteFinal': (
+    payload: { gold?: string; silver?: string; bronze?: string },
     ack?: (res: AckResponse) => void
   ) => void;
 }

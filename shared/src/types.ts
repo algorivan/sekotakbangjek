@@ -1,4 +1,4 @@
-export type GameId = 'bacotan' | 'ngibul' | 'linimasa';
+export type GameId = 'bacotan' | 'ngibul' | 'linimasa' | 'coretan';
 export type PlayFormat = 'single' | 'marathon';
 export type DisplayMode = 'tv_host' | 'all_in_one';
 export type EraTag = '2000s' | '2010s' | '2020s';
@@ -39,7 +39,7 @@ export interface ParticipantPublic {
 
 export interface CustomPrompt {
   id: string;
-  gameId: 'bacotan' | 'ngibul';
+  gameId: 'bacotan' | 'ngibul' | 'coretan';
   era: EraTag;
   rating: ContentRating;
   prompt: string;
@@ -282,9 +282,107 @@ export interface LinimasaView {
   scoreboard?: ScoreboardEntry[];
 }
 
-export type ActiveGameView = BacotanView | NgibulView | LinimasaView;
+/* ======================== CORETAN VIEW ======================== */
+
+export interface CoretanPromptAssignment {
+  promptId: string;
+  text: string;
+  era: EraTag;
+  category: string;
+  titlePlaceholder: string;
+  submitted: boolean;
+  myTitle?: string;
+  myImageDataUrl?: string;
+}
+
+export interface CoretanMatchupOptionView {
+  optionId: string;
+  title: string;
+  imageDataUrl: string;
+  authorId?: string;
+  authorName?: string;
+  authorAvatar?: PlayerAvatar;
+  votes?: number;
+  audienceVotes?: number;
+  voterNames?: string[];
+  pointsEarned?: number;
+  isSapuBersih?: boolean;
+}
+
+export interface CoretanFinalEntryView {
+  entryId: string;
+  title: string;
+  imageDataUrl: string;
+  authorId?: string;
+  authorName?: string;
+  authorAvatar?: PlayerAvatar;
+  isMine?: boolean;
+  goldCount?: number;
+  silverCount?: number;
+  bronzeCount?: number;
+  totalPoints?: number;
+}
+
+export interface CoretanView {
+  gameId: 'coretan';
+  subPhase:
+    | 'intro'
+    | 'draw'
+    | 'vote'
+    | 'reveal'
+    | 'final_draw'
+    | 'final_vote'
+    | 'final_reveal'
+    | 'scoreboard';
+  round: 1 | 2 | 3;
+  mcComment: string;
+  submittedPlayerIds: string[];
+  myPrompt?: CoretanPromptAssignment;
+  matchupIndex: number;
+  totalMatchups: number;
+  currentMatchup?: {
+    promptId: string;
+    promptText: string;
+    era: EraTag;
+    category: string;
+    options: CoretanMatchupOptionView[];
+    canVote: boolean;
+    myVoteOptionId?: string;
+    votedPlayerIds: string[];
+    audienceVoteCount: number;
+  };
+  finalStage?: {
+    promptId: string;
+    promptText: string;
+    era: EraTag;
+    hint: string;
+    titlePlaceholder: string;
+    entries: CoretanFinalEntryView[];
+    myMedals?: { gold?: string; silver?: string; bronze?: string };
+    votedPlayerIds: string[];
+  };
+  scoreboard?: ScoreboardEntry[];
+}
+
+export type ActiveGameView = BacotanView | NgibulView | LinimasaView | CoretanView;
 
 /* ======================== PODIUM & ROOM SNAPSHOT ======================== */
+
+export interface PodiumArtworkItem {
+  id: string;
+  round: 1 | 2 | 3;
+  promptText: string;
+  category: string;
+  title: string;
+  imageDataUrl: string;
+  authorId: string;
+  authorName: string;
+  authorAvatar: PlayerAvatar;
+  votes: number;
+  pointsEarned: number;
+  isWinner: boolean;
+  isSapuBersih: boolean;
+}
 
 export interface PodiumView {
   completedGameId: GameId;
@@ -304,6 +402,7 @@ export interface PodiumView {
   }>;
   awards: AwardCard[];
   mcClosing: string;
+  gallery?: PodiumArtworkItem[];
 }
 
 export interface RoomStateView {
