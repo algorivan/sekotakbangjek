@@ -96,9 +96,14 @@ export class RoomManager {
     socketId: string,
     displayMode: DisplayMode,
     hostName?: string,
-    avatar?: PlayerAvatar
+    avatar?: PlayerAvatar,
+    forcedRoomCode?: string
   ): { room: InternalRoom; participant: InternalParticipant } {
-    const roomCode = this.generateUniqueRoomCode();
+    const normalizedForced = forcedRoomCode?.trim().toUpperCase();
+    const roomCode =
+      normalizedForced && normalizedForced.length === 4 && !this.rooms.has(normalizedForced)
+        ? normalizedForced
+        : this.generateUniqueRoomCode();
     const now = Date.now();
     const defaultSettings: RoomSettings = {
       gameId: 'bacotan',

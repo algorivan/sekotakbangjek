@@ -6,15 +6,19 @@
   "workspaces": [
     "shared",
     "server",
-    "client"
+    "client",
+    "worker"
   ],
   "scripts": {
     "sync:slang": "tsx scripts/sync-slang-lexicon.ts",
     "dev": "npm run build -w @sekotakbangjek/shared && concurrently -n SERVER,CLIENT -c cyan,yellow \"npm run dev -w @sekotakbangjek/server\" \"npm run dev -w @sekotakbangjek/client\"",
+    "dev:cf": "npm run build -w @sekotakbangjek/shared && npm run build:cf && npm run dev -w @sekotakbangjek/worker",
     "build": "npm run build -w @sekotakbangjek/shared && npm run build -w @sekotakbangjek/client && npm run build -w @sekotakbangjek/server",
+    "build:cf": "npm run build -w @sekotakbangjek/shared && VITE_TRANSPORT=cloudflare npm run build -w @sekotakbangjek/client",
+    "deploy:cf": "npm run build:cf && npm run deploy -w @sekotakbangjek/worker",
     "build:pages": "npm run build -w @sekotakbangjek/shared && VITE_STATIC_P2P=true VITE_BASE_PATH=/sekotakbangjek/ npm run build -w @sekotakbangjek/client && cp client/dist/index.html client/dist/404.html",
     "start": "node server/dist/index.js",
-    "typecheck": "npm run build -w @sekotakbangjek/shared && npm run typecheck -w @sekotakbangjek/server && npm run typecheck -w @sekotakbangjek/client",
+    "typecheck": "npm run build -w @sekotakbangjek/shared && npm run typecheck -w @sekotakbangjek/server && npm run typecheck -w @sekotakbangjek/client && npm run typecheck -w @sekotakbangjek/worker",
     "test": "npm run build -w @sekotakbangjek/shared && npm run test -w @sekotakbangjek/server"
   },
   "devDependencies": {

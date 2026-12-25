@@ -6,6 +6,7 @@ COPY package.json package-lock.json* tsconfig.base.json ./
 COPY shared/package.json shared/
 COPY server/package.json server/
 COPY client/package.json client/
+COPY worker/package.json worker/
 
 RUN npm ci
 
@@ -26,6 +27,7 @@ COPY package.json package-lock.json* ./
 COPY shared/package.json shared/
 COPY server/package.json server/
 COPY client/package.json client/
+COPY worker/package.json worker/
 
 RUN npm ci --omit=dev
 

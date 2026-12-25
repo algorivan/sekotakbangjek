@@ -42,6 +42,17 @@ npm run build
 npm run build:pages
 ```
 
+## Deploy ke Cloudflare Workers + Durable Objects (Gratis, Zero Cold Start)
+
+Arsitektur 1 Room = 1 Durable Object (WebSocket Hibernation API) + static SPA assets dalam 1 deployment:
+
+```bash
+npm install
+npx wrangler login          # login sekali ke akun Cloudflare gratis
+npm run dev:cf              # coba lokal di http://localhost:8787
+npm run deploy:cf           # build frontend + deploy Worker & Durable Objects
+```
+
 ## Deploy Otomatis ke GitHub Pages (`algorivan.me/sekotakbangjek/`)
 
 Setiap push ke branch `main` otomatis menjalankan:

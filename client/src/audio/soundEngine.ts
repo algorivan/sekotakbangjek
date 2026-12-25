@@ -1,5 +1,5 @@
 import { CUE_TO_MYINSTANTS_ID, getMyInstantsSound, type GameCueId } from '@sekotakbangjek/shared';
-import { isStaticP2PMode } from '../socket';
+import { getApiBaseUrl, isStaticP2PMode } from '../socket';
 
 export type McLineId =
   | 'mc-welcome'
@@ -185,7 +185,7 @@ class SekotakSoundEngine {
 
     const audioUrl = isStaticP2PMode()
       ? `https://www.myinstants.com/media/sounds/${encodeURIComponent(sound.myinstantsFile)}`
-      : `/api/sfx/${encodeURIComponent(sound.id)}`;
+      : `${getApiBaseUrl()}/api/sfx/${encodeURIComponent(sound.id)}`;
 
     const audio = new Audio(audioUrl);
     audio.volume = this.volume;

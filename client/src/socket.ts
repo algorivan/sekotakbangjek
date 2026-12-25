@@ -1,6 +1,7 @@
 import { io } from 'socket.io-client';
 import type { ClientToServerEvents, ServerToClientEvents } from '@sekotakbangjek/shared';
 import { PeerP2PTransport, type GameSocketLike } from './p2p/peerTransport';
+import { CloudflareWsTransport } from './ws/cfTransport';
 
 export type TypedSocket = GameSocketLike;
 
@@ -13,7 +14,25 @@ export interface StoredSession {
 
 const SESSION_KEY = 'sekotakbangjek_session_v1';
 
+export function getCloudflareBackendUrl(): string {
+  const configured = (import.meta.env.VITE_WS_BACKEND_URL as string | undefined)?.trim();
+  return configured ? configured.replace(/\/+$/, '') : '';
+}
+
+export function isCloudflareWsMode(): boolean {
+  if (import.meta.env.VITE_TRANSPORT === 'cloudflare') return true;
+  if (getCloudflareBackendUrl()) return true;
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    if (host.endsWith('.workers.dev') || host.endsWith('.pages.dev')) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function isStaticP2PMode(): boolean {
+  if (isCloudflareWsMode()) return false;
   if (import.meta.env.VITE_STATIC_P2P === 'true') return true;
   if (typeof window !== 'undefined') {
     const host = window.location.hostname;
@@ -22,6 +41,13 @@ export function isStaticP2PMode(): boolean {
     }
   }
   return false;
+}
+
+export function getApiBaseUrl(): string {
+  if (isCloudflareWsMode()) {
+    return getCloudflareBackendUrl();
+  }
+  return '';
 }
 
 export function loadStoredSession(): StoredSession | null {
@@ -56,7 +82,9 @@ let socketInstance: TypedSocket | null = null;
 
 export function getSocket(): TypedSocket {
   if (!socketInstance) {
-    if (isStaticP2PMode()) {
+    if (isCloudflareWsMode()) {
+      socketInstance = new CloudflareWsTransport(getCloudflareBackendUrl() || undefined);
+    } else if (isStaticP2PMode()) {
       socketInstance = new PeerP2PTransport();
     } else {
       socketInstance = io({
