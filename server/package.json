@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@elevenlabs/elevenlabs-js": "^2.86.0",
     "@sekotakbangjek/shared": "*",
     "cors": "^2.8.5",
     "express": "^5.1.0",

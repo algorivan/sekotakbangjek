@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { DisplayMode, PlayerAvatar } from '@sekotakbangjek/shared';
 import { GAME_METADATA, PRESET_AVATARS } from '@sekotakbangjek/shared';
+import { soundEngine } from '../audio/soundEngine';
 import { AvatarCreator } from './AvatarCreator';
 import { AvatarDisplay } from './AvatarDisplay';
 
@@ -66,6 +67,18 @@ export function LandingPage({
                   <span>{g.tagline}</span>
                 </div>
               ))}
+            </div>
+            <div style={{ marginTop: 14, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-amber btn-sm"
+                onClick={() => {
+                  soundEngine.startBgm();
+                  soundEngine.playMcLine('mc-welcome');
+                }}
+              >
+                DENGERIN SAMBUTAN MC BANG JEK + BGM INDO
+              </button>
             </div>
           </div>
 

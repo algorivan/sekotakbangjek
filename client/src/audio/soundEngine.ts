@@ -1,18 +1,38 @@
 import { CUE_TO_MYINSTANTS_ID, getMyInstantsSound, type GameCueId } from '@sekotakbangjek/shared';
 import { isStaticP2PMode } from '../socket';
 
+export type McLineId =
+  | 'mc-welcome'
+  | 'mc-lobby'
+  | 'mc-bacotan'
+  | 'mc-ngibul'
+  | 'mc-linimasa'
+  | 'mc-sapu-bersih'
+  | 'mc-podium';
+
+function resolvePublicAudioUrl(relativePath: string): string {
+  const base = import.meta.env.BASE_URL || '/';
+  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
+  return `${normalizedBase}${relativePath.replace(/^\/+/, '')}`;
+}
+
 /**
  * Hybrid Sound Engine:
- * 1. Primary: Real Indonesian meme & SFX library sourced from https://www.myinstants.com/id/index/id/
- *    - On GitHub Pages (static mode): plays directly from https://www.myinstants.com/media/sounds/<file>
- *    - On local Node server: uses /api/sfx/:id caching proxy
- * 2. Fallback: Zero-latency synthesized Web Audio API retro SFX if offline or autoplay blocked.
+ * 1. Main Screen & Lobby BGM: ElevenLabs Indonesian Gamelan x Koplo x Y2K Arcade loop (`bgm-warnet-indo.mp3`).
+ * 2. MC Bang Jek Voice Lines: ElevenLabs Indonesian slang host (`audio/mc/*.mp3`) with auto-ducking.
+ * 3. Live Meme & SFX Library: MyInstants Indonesia (`https://www.myinstants.com/id/index/id/`).
+ * 4. Fallback: Zero-latency Web Audio API retro synth.
  */
 class SekotakSoundEngine {
   private muted = false;
-  private volume = 0.72;
+  private bgmEnabled = true;
+  private bgmVolume = 0.24;
+  private volume = 0.78;
   private audioCtx: AudioContext | null = null;
   private activeAudios: HTMLAudioElement[] = [];
+  private bgmAudio: HTMLAudioElement | null = null;
+  private activeMcAudio: HTMLAudioElement | null = null;
+  private unlockBound = false;
 
   public isMuted(): boolean {
     return this.muted;
@@ -22,7 +42,94 @@ class SekotakSoundEngine {
     this.muted = muted;
     if (muted) {
       this.stopAll();
+      this.pauseBgm();
+    } else if (this.bgmEnabled) {
+      this.startBgm();
     }
+  }
+
+  public isBgmEnabled(): boolean {
+    return this.bgmEnabled;
+  }
+
+  public setBgmEnabled(enabled: boolean): void {
+    this.bgmEnabled = enabled;
+    if (!enabled) {
+      this.pauseBgm();
+    } else if (!this.muted) {
+      this.startBgm();
+    }
+  }
+
+  public startBgm(): void {
+    if (this.muted || !this.bgmEnabled || typeof window === 'undefined') return;
+    if (!this.bgmAudio) {
+      const audio = new Audio(resolvePublicAudioUrl('audio/bgm-warnet-indo.mp3'));
+      audio.loop = true;
+      audio.volume = this.bgmVolume;
+      this.bgmAudio = audio;
+    }
+
+    if (this.bgmAudio.paused) {
+      this.bgmAudio.volume = this.activeMcAudio ? 0.08 : this.bgmVolume;
+      this.bgmAudio.play().catch(() => {
+        // Browser autoplay blocked until first user gesture; unlock automatically on next click/tap
+        if (!this.unlockBound) {
+          this.unlockBound = true;
+          const unlock = () => {
+            window.removeEventListener('pointerdown', unlock);
+            window.removeEventListener('keydown', unlock);
+            this.unlockBound = false;
+            if (!this.muted && this.bgmEnabled) {
+              this.bgmAudio?.play().catch(() => {});
+            }
+          };
+          window.addEventListener('pointerdown', unlock, { once: true });
+          window.addEventListener('keydown', unlock, { once: true });
+        }
+      });
+    }
+  }
+
+  public pauseBgm(): void {
+    if (this.bgmAudio && !this.bgmAudio.paused) {
+      this.bgmAudio.pause();
+    }
+  }
+
+  public playMcLine(lineId: McLineId): void {
+    if (this.muted || typeof window === 'undefined') return;
+    if (this.activeMcAudio) {
+      try {
+        this.activeMcAudio.pause();
+        this.activeMcAudio.currentTime = 0;
+      } catch {
+        // ignore
+      }
+      this.activeMcAudio = null;
+    }
+
+    const audio = new Audio(resolvePublicAudioUrl(`audio/mc/${lineId}.mp3`));
+    audio.volume = 0.92;
+    this.activeMcAudio = audio;
+
+    // Duck BGM smoothly while Bang Jek speaks
+    if (this.bgmAudio) {
+      this.bgmAudio.volume = 0.08;
+    }
+
+    const restore = () => {
+      if (this.activeMcAudio === audio) {
+        this.activeMcAudio = null;
+      }
+      if (this.bgmAudio && !this.muted && this.bgmEnabled) {
+        this.bgmAudio.volume = this.bgmVolume;
+      }
+    };
+
+    audio.addEventListener('ended', restore);
+    audio.addEventListener('error', restore);
+    audio.play().catch(restore);
   }
 
   public stopAll(): void {
@@ -35,12 +142,22 @@ class SekotakSoundEngine {
       }
     }
     this.activeAudios = [];
+    if (this.activeMcAudio) {
+      try {
+        this.activeMcAudio.pause();
+      } catch {
+        // ignore
+      }
+      this.activeMcAudio = null;
+    }
   }
 
   private getAudioContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
     if (!this.audioCtx) {
-      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      const Ctx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (Ctx) this.audioCtx = new Ctx();
     }
     if (this.audioCtx && this.audioCtx.state === 'suspended') {
@@ -57,7 +174,6 @@ class SekotakSoundEngine {
       return;
     }
 
-    // Keep at most 3 overlapping clips so room audio never clips badly
     if (this.activeAudios.length >= 3) {
       const oldest = this.activeAudios.shift();
       try {
@@ -81,7 +197,6 @@ class SekotakSoundEngine {
     audio.addEventListener('ended', cleanup);
     audio.addEventListener('error', () => {
       cleanup();
-      // Fallback gracefully to retro Web Audio synth if proxy/network unavailable
       this.playSynthFallback(fallbackCue ?? 'ding');
     });
 
@@ -94,7 +209,6 @@ class SekotakSoundEngine {
   public playCue(cue: GameCueId): void {
     if (this.muted || typeof window === 'undefined') return;
 
-    // Countdown tick uses crisp ultra-short Web Audio beep so it never overlaps voice clips
     if (cue === 'tick') {
       this.playSynthFallback('tick');
       return;

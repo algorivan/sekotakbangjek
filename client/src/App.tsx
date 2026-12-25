@@ -42,6 +42,7 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [crtEnabled, setCrtEnabled] = useState(true);
   const [muted, setMuted] = useState(false);
+  const [bgmEnabled, setBgmEnabled] = useState(true);
   const [reactions, setReactions] = useState<Array<ReactionBurst & { leftPct: number }>>([]);
   const [activeSoundBanner, setActiveSoundBanner] = useState<{
     label: string;
@@ -62,6 +63,14 @@ export function App() {
   useEffect(() => {
     soundEngine.setMuted(muted);
   }, [muted]);
+
+  useEffect(() => {
+    soundEngine.setBgmEnabled(bgmEnabled);
+  }, [bgmEnabled]);
+
+  useEffect(() => {
+    soundEngine.startBgm();
+  }, []);
 
   // Socket lifecycle + auto-reconnect
   useEffect(() => {
@@ -118,17 +127,29 @@ export function App() {
 
       if (phaseKey !== prevPhaseKeyRef.current) {
         prevPhaseKeyRef.current = phaseKey;
-        if (nextState.phase === 'podium') {
+        if (nextState.phase === 'lobby') {
+          soundEngine.playMcLine('mc-lobby');
+        } else if (nextState.phase === 'podium') {
           soundEngine.playCue('victory');
+          setTimeout(() => soundEngine.playMcLine('mc-podium'), 900);
         } else if (nextState.game) {
           const sp = nextState.game.subPhase;
-          if (sp === 'intro') soundEngine.playCue('intro');
-          else if (sp === 'reveal' || sp === 'final_reveal') {
+          if (sp === 'intro') {
+            soundEngine.playCue('intro');
+            const mcIntro =
+              nextState.game.gameId === 'bacotan'
+                ? 'mc-bacotan'
+                : nextState.game.gameId === 'ngibul'
+                  ? 'mc-ngibul'
+                  : 'mc-linimasa';
+            setTimeout(() => soundEngine.playMcLine(mcIntro), 650);
+          } else if (sp === 'reveal' || sp === 'final_reveal') {
             if (
               nextState.game.gameId === 'bacotan' &&
               nextState.game.currentMatchup?.options.some((o) => o.isSapuBersih)
             ) {
               soundEngine.playCue('sapuBersih');
+              setTimeout(() => soundEngine.playMcLine('mc-sapu-bersih'), 700);
             } else if (
               nextState.game.gameId === 'ngibul' &&
               nextState.game.options.some((o) => !o.isTruth && (o.fooledPlayerIds?.length ?? 0) > 0)
@@ -269,9 +290,17 @@ export function App() {
         <div className="topbar-controls">
           <button
             type="button"
+            className={`btn btn-sm ${bgmEnabled && !muted ? 'btn-lime' : 'btn-chrome'}`}
+            onClick={() => setBgmEnabled((b) => !b)}
+            title="Toggle Musik Latar Khas Indo (BGM)"
+          >
+            {bgmEnabled ? 'BGM: ON' : 'BGM: OFF'}
+          </button>
+          <button
+            type="button"
             className={`btn btn-sm ${muted ? 'btn-chrome' : 'btn-amber'}`}
             onClick={() => setMuted((m) => !m)}
-            title="Toggle Audio MyInstants & Retro SFX"
+            title="Toggle Audio MC Bang Jek, MyInstants & Retro SFX"
           >
             {muted ? 'AUDIO: OFF' : 'AUDIO: ON'}
           </button>
