@@ -1,5 +1,8 @@
+import { useEffect } from 'react';
 import type { PodiumView as PodiumViewData } from '@sekotakbangjek/shared';
+import { soundEngine } from '../audio/soundEngine';
 import { AvatarDisplay } from './AvatarDisplay';
+import { AnimatedNumber, ConfettiBurst } from './VisualEffects';
 
 interface PodiumViewProps {
   podium: PodiumViewData;
@@ -14,75 +17,83 @@ export function PodiumView({
   onNextOrReplay,
   onReturnToLobby,
 }: PodiumViewProps) {
-  const champion = podium.rankings[0];
+  useEffect(() => {
+    soundEngine.playConfetti();
+  }, [podium.completedGameId, podium.marathonStep]);
+
+  const first = podium.rankings[0];
+  const second = podium.rankings[1];
+  const third = podium.rankings[2];
+  const top3Order = [second, first, third]; // Classic 2 - 1 - 3 visual podium layout
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      {/* Champion Banner */}
+    <div className="stage-transition" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <ConfettiBurst count={36} />
+
+      {/* Visual Rising Podium */}
       <section className="win-window">
         <div className="win-titlebar amber">
           <span>
             {podium.isMarathonFinal
-              ? 'PODIUM JUARA UMUM MARATHON!'
+              ? 'JUARA UMUM MARATHON!'
               : podium.isMarathon
-                ? `HASIL MARATHON (${podium.marathonStep}/${podium.marathonTotal}): ${podium.completedGameId.toUpperCase()}`
-                : `PODIUM AKHIR — ${podium.completedGameId.toUpperCase()}`}
+                ? `MARATHON ${podium.marathonStep}/${podium.marathonTotal}`
+                : `PODIUM — ${podium.completedGameId.toUpperCase()}`}
           </span>
-          <span>SEKOTAK BANG JEK</span>
+          <span>FINAL</span>
         </div>
 
         <div className="win-body" style={{ textAlign: 'center' }}>
-          {champion && (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-              <span className="tag-chip vip" style={{ fontSize: '0.88rem', padding: '4px 12px' }}>
-                JUARA #1 TONGKRONGAN
-              </span>
-              <AvatarDisplay avatar={champion.avatar} size={96} />
-              <h1 style={{ fontSize: 'clamp(1.8rem, 4vw, 2.7rem)', textTransform: 'uppercase' }}>
-                {champion.name}
-              </h1>
-              <div
-                style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '1.5rem',
-                  fontWeight: 700,
-                  color: 'var(--accent-vermilion)',
-                }}
-              >
-                {(podium.isMarathonFinal ? champion.marathonScore : champion.score).toLocaleString(
-                  'id-ID'
-                )}{' '}
-                POIN
-              </div>
-              <div className="mc-bubble" style={{ maxWidth: 680 }}>
-                <span className="mc-tag">BANG JEK</span>
-                <span style={{ fontWeight: 700 }}>{podium.mcClosing}</span>
-              </div>
-            </div>
-          )}
+          <div className="podium-blocks">
+            {top3Order.map((entry, idx) => {
+              const place = idx === 1 ? 1 : idx === 0 ? 2 : 3;
+              if (!entry) return <div key={`empty-${place}`} />;
+              const pts = podium.isMarathon ? entry.marathonScore : entry.score;
+              return (
+                <div key={entry.playerId} className={`podium-col place-${place}`}>
+                  {place === 1 && (
+                    <span className="tag-chip vip slam-badge">#1 JUARA</span>
+                  )}
+                  <AvatarDisplay avatar={entry.avatar} size={place === 1 ? 80 : 60} />
+                  <strong style={{ fontFamily: 'var(--font-display)', fontSize: place === 1 ? '1.15rem' : '0.96rem' }}>
+                    {entry.name}
+                  </strong>
+                  <div className={`podium-pedestal rank-${place}`}>
+                    <div style={{ fontSize: '1.3rem' }}>#{place}</div>
+                    <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.9rem', marginTop: 4 }}>
+                      <AnimatedNumber value={pts} suffix=" pts" />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
 
-          {/* Full Rankings */}
-          <div className="scoreboard-list" style={{ marginTop: 18, textAlign: 'left' }}>
-            {podium.rankings.map((row) => (
-              <div key={row.playerId} className={`score-row ${row.rank === 1 ? 'rank-1' : ''}`}>
-                <div className="order-num">#{row.rank}</div>
-                <AvatarDisplay avatar={row.avatar} size={44} />
-                <div>
+          <div className="mc-bubble" style={{ maxWidth: 680, margin: '14px auto 0' }}>
+            <span className="mc-tag">BANG JEK</span>
+            <span style={{ fontWeight: 700 }}>{podium.mcClosing}</span>
+          </div>
+
+          {/* Remaining Rankings (4th+) */}
+          {podium.rankings.length > 3 && (
+            <div className="scoreboard-list" style={{ marginTop: 16, textAlign: 'left' }}>
+              {podium.rankings.slice(3).map((row) => (
+                <div key={row.playerId} className="score-row stagger-card">
+                  <div className="order-num">#{row.rank}</div>
+                  <AvatarDisplay avatar={row.avatar} size={40} />
                   <div style={{ fontWeight: 800 }}>
                     {row.name} {row.isBot && <span className="tag-chip bot">BOT</span>}
                   </div>
-                  {podium.isMarathon && (
-                    <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
-                      Skor game ini: {row.score.toLocaleString('id-ID')} pts
-                    </div>
-                  )}
+                  <div className="score-pts">
+                    <AnimatedNumber
+                      value={podium.isMarathon ? row.marathonScore : row.score}
+                      suffix=" pts"
+                    />
+                  </div>
                 </div>
-                <div className="score-pts">
-                  {(podium.isMarathon ? row.marathonScore : row.score).toLocaleString('id-ID')} pts
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -90,21 +101,17 @@ export function PodiumView({
       {podium.awards.length > 0 && (
         <section className="win-window">
           <div className="win-titlebar vermilion">
-            <span>GELAR TONGKRONGAN RESMI</span>
-            <span>EDISI 2000–2026</span>
+            <span>GELAR TONGKRONGAN</span>
           </div>
           <div className="win-body">
             <div className="awards-grid">
               {podium.awards.map((aw) => (
-                <div key={aw.id} className="award-card">
-                  <span className="tag-chip pedas">{aw.title}</span>
+                <div key={aw.id} className="award-card stagger-card">
+                  <span className="tag-chip pedas slam-badge">{aw.title}</span>
                   <AvatarDisplay avatar={aw.winnerAvatar} size={64} />
                   <strong style={{ fontFamily: 'var(--font-display)', fontSize: '1.1rem' }}>
                     {aw.winnerName}
                   </strong>
-                  <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
-                    {aw.subtitle}
-                  </div>
                   <div
                     style={{
                       fontFamily: 'var(--font-mono)',
@@ -130,23 +137,36 @@ export function PodiumView({
               id="btn-next-marathon"
               type="button"
               className="btn btn-lime btn-lg"
-              onClick={onNextOrReplay}
+              onClick={() => {
+                soundEngine.playLockIn();
+                onNextOrReplay();
+              }}
             >
-              LANJUT MARATHON: {podium.nextMarathonGame.toUpperCase()} &gt;&gt;
+              LANJUT: {podium.nextMarathonGame.toUpperCase()} &gt;&gt;
             </button>
           ) : (
             <button
               id="btn-back-lobby"
               type="button"
               className="btn btn-primary btn-lg"
-              onClick={onReturnToLobby}
+              onClick={() => {
+                soundEngine.playClick();
+                onReturnToLobby();
+              }}
             >
-              MAIN LAGI / GANTI MINI-GAME DI LOBBY
+              MAIN LAGI
             </button>
           )}
           {podium.nextMarathonGame && (
-            <button type="button" className="btn btn-chrome" onClick={onReturnToLobby}>
-              Kembali ke Lobby
+            <button
+              type="button"
+              className="btn btn-chrome"
+              onClick={() => {
+                soundEngine.playClick();
+                onReturnToLobby();
+              }}
+            >
+              LOBBY
             </button>
           )}
         </div>

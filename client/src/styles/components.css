@@ -1090,4 +1090,336 @@
   .avatar-preset-grid {
     grid-template-columns: repeat(3, 1fr);
   }
+
+  .podium-blocks {
+    gap: 8px;
+  }
 }
+
+/* ======================== KINETIC MOTION & TRANSITIONS ======================== */
+
+.stage-transition {
+  animation: stageEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes stageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.intro-splash {
+  position: relative;
+  overflow: hidden;
+  animation: introPop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+}
+
+.intro-splash::before {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 30deg,
+    rgba(242, 183, 5, 0.08) 30deg 60deg,
+    transparent 60deg 90deg,
+    rgba(13, 92, 158, 0.08) 90deg 120deg,
+    transparent 120deg 360deg
+  );
+  animation: slowSpin 14s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes introPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.84) rotate(-1.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes slowSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.stagger-card {
+  animation: cardRise 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stagger-card:nth-child(1) { animation-delay: 0.04s; }
+.stagger-card:nth-child(2) { animation-delay: 0.1s; }
+.stagger-card:nth-child(3) { animation-delay: 0.16s; }
+.stagger-card:nth-child(4) { animation-delay: 0.22s; }
+.stagger-card:nth-child(5) { animation-delay: 0.28s; }
+.stagger-card:nth-child(6) { animation-delay: 0.34s; }
+
+@keyframes cardRise {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.slam-badge {
+  display: inline-block;
+  animation: stampSlam 0.42s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+}
+
+@keyframes stampSlam {
+  0% {
+    opacity: 0;
+    transform: scale(2.1) rotate(-10deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.94) rotate(2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.sapu-bersih-shake {
+  animation: screenImpact 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes screenImpact {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translate(-6px, 3px) rotate(-0.4deg); }
+  40% { transform: translate(6px, -3px) rotate(0.4deg); }
+  60% { transform: translate(-4px, 2px); }
+  80% { transform: translate(4px, -1px); }
+}
+
+/* ======================== LOADING STATES & EQUALIZER ======================== */
+
+.loading-pulse-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  background: var(--ink-dark);
+  color: var(--accent-amber);
+  border: var(--border-ink);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  box-shadow: var(--shadow-hard-sm);
+}
+
+.eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 14px;
+}
+
+.eq-bars i {
+  display: block;
+  width: 3px;
+  height: 100%;
+  background: var(--accent-lime);
+  border-radius: 1px;
+  animation: eqBounce 0.75s ease-in-out infinite alternate;
+}
+
+.eq-bars i:nth-child(2) { animation-delay: 0.15s; background: var(--accent-amber); }
+.eq-bars i:nth-child(3) { animation-delay: 0.3s; background: var(--accent-vermilion); }
+.eq-bars i:nth-child(4) { animation-delay: 0.45s; background: var(--accent-billing-bright); }
+
+@keyframes eqBounce {
+  from { height: 25%; }
+  to { height: 100%; }
+}
+
+/* ======================== ANIMATED VOTE METER & TIMELINE ======================== */
+
+.vote-meter-track {
+  width: 100%;
+  height: 16px;
+  background: var(--paper-warm);
+  border: var(--border-ink);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  position: relative;
+}
+
+.vote-meter-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-billing), var(--accent-lime));
+  transition: width 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: meterGrow 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.vote-meter-fill.winner {
+  background: linear-gradient(90deg, var(--accent-amber), var(--accent-vermilion));
+}
+
+@keyframes meterGrow {
+  from { transform: scaleX(0); transform-origin: left; }
+  to { transform: scaleX(1); transform-origin: left; }
+}
+
+.timeline-track-box {
+  position: relative;
+  padding: 28px 16px 16px;
+  background: var(--ink-dark);
+  color: var(--paper-white);
+  border: var(--border-thick);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-hard);
+}
+
+.timeline-rail {
+  position: relative;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 4px;
+  margin: 18px 8px 12px;
+}
+
+.timeline-pin {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--ink-dark);
+  background: var(--accent-amber);
+  animation: pinDrop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+}
+
+.timeline-pin.actual {
+  width: 22px;
+  height: 22px;
+  background: var(--accent-lime);
+  box-shadow: 0 0 0 4px rgba(138, 201, 38, 0.35);
+  z-index: 3;
+}
+
+@keyframes pinDrop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -180%) scale(1.4);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+/* ======================== RISING PODIUM BLOCKS & CONFETTI ======================== */
+
+.podium-blocks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: end;
+  gap: 14px;
+  max-width: 680px;
+  margin: 16px auto 6px;
+}
+
+.podium-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  animation: podiumRise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.podium-col.place-1 { animation-delay: 0.22s; }
+.podium-col.place-2 { animation-delay: 0.1s; }
+.podium-col.place-3 { animation-delay: 0.34s; }
+
+@keyframes podiumRise {
+  from {
+    opacity: 0;
+    transform: translateY(36px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.podium-pedestal {
+  width: 100%;
+  border: var(--border-thick);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  box-shadow: var(--shadow-hard);
+  padding: 10px 6px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--ink-dark);
+}
+
+.podium-pedestal.rank-1 {
+  min-height: 112px;
+  background: var(--accent-amber);
+}
+
+.podium-pedestal.rank-2 {
+  min-height: 82px;
+  background: var(--chrome-win);
+}
+
+.podium-pedestal.rank-3 {
+  min-height: 62px;
+  background: hsl(24, 72%, 72%);
+}
+
+.confetti-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 250;
+  overflow: hidden;
+}
+
+.confetti-piece {
+  position: absolute;
+  top: -18px;
+  width: 10px;
+  height: 16px;
+  border: 1.5px solid var(--ink-dark);
+  animation: confettiFall 2.4s linear forwards;
+}
+
+@keyframes confettiFall {
+  0% {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(105vh) rotate(540deg);
+  }
+}
+
+.status-lamp.ready {
+  animation: lampPop 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+}
+
+@keyframes lampPop {
+  from { transform: scale(0.85); }
+  to { transform: scale(1); }
+}
+

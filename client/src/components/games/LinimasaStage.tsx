@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { LinimasaView, RoomStateView } from '@sekotakbangjek/shared';
+import { soundEngine } from '../../audio/soundEngine';
 import { AvatarDisplay } from '../AvatarDisplay';
 import { ScoreboardPanel } from '../ScoreboardPanel';
+import { AnimatedNumber, ConfettiBurst, LoadingPulse } from '../VisualEffects';
 
 interface LinimasaStageProps {
   room: RoomStateView;
@@ -51,6 +53,7 @@ export function LinimasaStage({
   const moveItem = (index: number, dir: -1 | 1) => {
     const target = index + dir;
     if (target < 0 || target >= orderIds.length) return;
+    soundEngine.playSwap();
     setOrderIds((prev) => {
       const next = [...prev];
       [next[index], next[target]] = [next[target], next[index]];
@@ -60,38 +63,39 @@ export function LinimasaStage({
 
   if (game.subPhase === 'intro') {
     return (
-      <div className="prompt-billboard">
-        <span className="tag-chip vip" style={{ fontSize: '0.88rem' }}>
-          MINI-GAME #3 // KRONOLOGI TREN 2000–2026
+      <div className="prompt-billboard intro-splash">
+        <span className="tag-chip vip slam-badge" style={{ fontSize: '0.88rem' }}>
+          MINI-GAME #3
         </span>
-        <h1 style={{ fontSize: 'clamp(2.2rem, 5vw, 3.6rem)', marginTop: 10 }}>LINIMASA</h1>
-        <p style={{ fontSize: '1.08rem', fontWeight: 700, color: 'var(--ink-muted)', maxWidth: 640, margin: '12px auto 0' }}>
-          Ronde 1: Geser slider tebak tahun (2000–2026) + bonus kecepatan! Ronde 2: Urutkan 4 tren
-          dari paling lawas ke paling baru! Ronde 3: Taruhan ALL-IN!
-        </p>
+        <h1 style={{ fontSize: 'clamp(2.4rem, 5.5vw, 3.9rem)', marginTop: 10 }}>LINIMASA</h1>
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 12, flexWrap: 'wrap' }}>
+          <span className="tag-chip">SLIDER 2000–2026</span>
+          <span className="tag-chip vip">MANA DULUAN?</span>
+          <span className="tag-chip pedas">ALL-IN</span>
+        </div>
       </div>
     );
   }
 
-  /* ===================== ROUND 1: YEAR SLIDER ===================== */
+  /* ===================== ROUND 1: YEAR SLIDER + VISUAL TIMELINE ===================== */
   if ((game.subPhase === 'year_guess' || game.subPhase === 'year_reveal') && game.yearQuestion) {
     const yq = game.yearQuestion;
     const isReveal = game.subPhase === 'year_reveal';
     const hasSubmitted = yq.myGuess !== undefined;
+    const actualPct = yq.actualYear ? ((yq.actualYear - 2000) / 26) * 100 : 50;
 
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="stage-transition" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div className="prompt-billboard">
           <span className="tag-chip">
-            RONDE 1 • TEBAK TAHUN {game.questionIndex + 1}/{game.totalQuestions} • {yq.category}
+            R1 • {game.questionIndex + 1}/{game.totalQuestions} • {yq.category}
           </span>
           <h2>{yq.title}</h2>
-          <p style={{ margin: '10px 0 0', fontWeight: 600, color: 'var(--ink-muted)' }}>{yq.clue}</p>
+          <p style={{ margin: '8px 0 0', fontWeight: 600, color: 'var(--ink-muted)' }}>{yq.clue}</p>
         </div>
 
         {!isReveal && isPlayer && (
-          <div className="year-slider-wrap">
-            <div className="field-label">Geser ke tahun kejadiannya (2000–2026)</div>
+          <div className="year-slider-wrap stagger-card">
             <div className="year-big-readout">{hasSubmitted ? yq.myGuess : sliderYear}</div>
             <input
               id="linimasa-year-slider"
@@ -100,7 +104,11 @@ export function LinimasaStage({
               max={2026}
               value={hasSubmitted ? yq.myGuess : sliderYear}
               disabled={hasSubmitted}
-              onChange={(e) => setSliderYear(Number(e.target.value))}
+              onChange={(e) => {
+                const yr = Number(e.target.value);
+                setSliderYear(yr);
+                soundEngine.playSliderTick((yr - 2000) / 26);
+              }}
               className="range-y2k"
             />
             <div
@@ -124,50 +132,66 @@ export function LinimasaStage({
               type="button"
               className="btn btn-primary btn-lg"
               disabled={hasSubmitted}
-              onClick={() =>
+              onClick={() => {
+                soundEngine.playLockIn();
                 onSubmitYear(sliderYear, (err) => {
                   if (err) setErrMsg(err);
-                })
-              }
+                });
+              }}
             >
-              {hasSubmitted ? `TERKUNCI DI TAHUN ${yq.myGuess} ✓` : `KUNCI TAHUN ${sliderYear}!`}
+              {hasSubmitted ? `${yq.myGuess} ✓` : `KUNCI ${sliderYear}!`}
             </button>
           </div>
         )}
 
         {isReveal && (
-          <div className="win-window">
+          <div className="win-window stagger-card">
             <div className="win-titlebar lime">
               <span>TAHUN ASLI: {yq.actualYear}</span>
-              <span>HASIL AKURASI</span>
+              <span>LINIMASA</span>
             </div>
-            <div className="win-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div className="paper-note" style={{ fontWeight: 700 }}>
-                <strong style={{ fontSize: '1.2rem', color: 'var(--accent-vermilion)' }}>
-                  {yq.actualYear}
-                </strong>{' '}
-                — {yq.contextNote}
+            <div className="win-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              {/* Visual 2000–2026 Timeline Track with dropping pins */}
+              <div className="timeline-track-box">
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--font-mono)', fontSize: '0.78rem' }}>
+                  <span>2000</span>
+                  <span style={{ color: 'var(--accent-lime)', fontWeight: 700 }}>
+                    ● ASLI: {yq.actualYear}
+                  </span>
+                  <span>2026</span>
+                </div>
+                <div className="timeline-rail">
+                  {(yq.results ?? [])
+                    .filter((r) => r.guess >= 2000)
+                    .map((r) => (
+                      <div
+                        key={r.playerId}
+                        className="timeline-pin"
+                        style={{ left: `${((r.guess - 2000) / 26) * 100}%` }}
+                        title={`${r.playerName}: ${r.guess}`}
+                      />
+                    ))}
+                  <div
+                    className="timeline-pin actual"
+                    style={{ left: `${actualPct}%` }}
+                    title={`Tahun Asli: ${yq.actualYear}`}
+                  />
+                </div>
               </div>
+
               <div className="scoreboard-list">
                 {(yq.results ?? []).map((res) => (
-                  <div key={res.playerId} className={`score-row ${res.isExact ? 'rank-1' : ''}`}>
+                  <div key={res.playerId} className={`score-row stagger-card ${res.isExact ? 'rank-1' : ''}`}>
                     <AvatarDisplay avatar={res.avatar} size={40} />
                     <div>
                       <strong>{res.playerName}</strong>{' '}
-                      {res.isExact && <span className="tag-chip vip">SAKSI SEJARAH!</span>}
+                      {res.isExact && <span className="tag-chip vip slam-badge">TEPAT!</span>}
                       <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
-                        {res.guess > 0
-                          ? `Tebak ${res.guess} (selisih ${res.diff} thn)`
-                          : 'Tidak menjawab'}
+                        {res.guess > 0 ? `${res.guess} (±${res.diff} thn)` : '-'}
                       </div>
                     </div>
                     <div className="score-pts">
-                      +{res.pointsEarned} pts
-                      {res.speedBonus > 0 && (
-                        <div style={{ fontSize: '0.72rem', color: 'var(--accent-billing)' }}>
-                          (+{res.speedBonus} cepat)
-                        </div>
-                      )}
+                      +<AnimatedNumber value={res.pointsEarned} suffix=" pts" />
                     </div>
                   </div>
                 ))}
@@ -178,6 +202,9 @@ export function LinimasaStage({
 
         {!isReveal && (
           <div className="crt-panel">
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
+              <LoadingPulse label={`${game.submittedPlayerIds.length}/${players.length} TERKUNCI`} />
+            </div>
             <div className="status-lamps">
               {players.map((p) => {
                 const ready = game.submittedPlayerIds.includes(p.id);
@@ -203,10 +230,10 @@ export function LinimasaStage({
     const displayIds = isReveal && oq.correctOrder ? oq.correctOrder : orderIds;
 
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="stage-transition" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div className="prompt-billboard">
           <span className="tag-chip vip">
-            RONDE 2 • MANA DULUAN? ({game.questionIndex + 1}/{game.totalQuestions})
+            R2 • MANA DULUAN? ({game.questionIndex + 1}/{game.totalQuestions})
           </span>
           <h2>{oq.prompt}</h2>
         </div>
@@ -216,15 +243,14 @@ export function LinimasaStage({
             const item = itemById.get(id);
             if (!item) return null;
             return (
-              <div key={id} className="order-row">
+              <div key={id} className="order-row stagger-card">
                 <div className="order-num">{idx + 1}</div>
                 <div style={{ flex: 1 }}>
                   <div style={{ fontWeight: 800, fontSize: '1rem' }}>
                     {item.title}{' '}
-                    {isReveal && item.year && <span className="tag-chip vip">{item.year}</span>}
-                  </div>
-                  <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
-                    {item.clue}
+                    {isReveal && item.year && (
+                      <span className="tag-chip vip slam-badge">{item.year}</span>
+                    )}
                   </div>
                 </div>
                 {!isReveal && isPlayer && !hasSubmitted && (
@@ -234,7 +260,7 @@ export function LinimasaStage({
                       className="btn btn-chrome btn-sm"
                       disabled={idx === 0}
                       onClick={() => moveItem(idx, -1)}
-                      aria-label="Geser ke atas"
+                      aria-label="Naik"
                     >
                       ▲
                     </button>
@@ -243,7 +269,7 @@ export function LinimasaStage({
                       className="btn btn-chrome btn-sm"
                       disabled={idx === displayIds.length - 1}
                       onClick={() => moveItem(idx, 1)}
-                      aria-label="Geser ke bawah"
+                      aria-label="Turun"
                     >
                       ▼
                     </button>
@@ -260,33 +286,36 @@ export function LinimasaStage({
             type="button"
             className="btn btn-primary btn-lg"
             disabled={hasSubmitted}
-            onClick={() =>
+            onClick={() => {
+              soundEngine.playLockIn();
               onSubmitOrder(orderIds, (err) => {
                 if (err) setErrMsg(err);
-              })
-            }
+              });
+            }}
           >
-            {hasSubmitted ? 'URUTAN TERKUNCI ✓ — NUNGGU YANG LAIN' : 'KUNCI URUTAN KRONOLOGI!'}
+            {hasSubmitted ? 'TERKUNCI ✓' : 'KUNCI URUTAN!'}
           </button>
         )}
 
         {isReveal && oq.results && (
-          <div className="win-window">
+          <div className="win-window stagger-card">
             <div className="win-titlebar lime">
-              <span>HASIL URUTAN KRONOLOGI</span>
+              <span>HASIL URUTAN</span>
             </div>
             <div className="win-body scoreboard-list">
               {oq.results.map((r) => (
-                <div key={r.playerId} className={`score-row ${r.isPerfect ? 'rank-1' : ''}`}>
+                <div key={r.playerId} className={`score-row stagger-card ${r.isPerfect ? 'rank-1' : ''}`}>
                   <AvatarDisplay avatar={r.avatar} size={40} />
                   <div>
                     <strong>{r.playerName}</strong>{' '}
-                    {r.isPerfect && <span className="tag-chip vip">SEMPURNA 4/4!</span>}
+                    {r.isPerfect && <span className="tag-chip vip slam-badge">4/4!</span>}
                     <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
-                      Posisi tepat: {r.exactCount}/4
+                      {r.exactCount}/4
                     </div>
                   </div>
-                  <div className="score-pts">+{r.pointsEarned} pts</div>
+                  <div className="score-pts">
+                    +<AnimatedNumber value={r.pointsEarned} suffix=" pts" />
+                  </div>
                 </div>
               ))}
             </div>
@@ -302,18 +331,14 @@ export function LinimasaStage({
     const hasSubmitted = fw.myWager !== undefined;
 
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="stage-transition" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div className="prompt-billboard">
-          <span className="tag-chip pedas">RONDE 3 // TARUHAN ALL-IN!</span>
-          <h2>Tema Final: {fw.category}</h2>
-          <p style={{ margin: '8px 0 0', fontWeight: 700, color: 'var(--ink-muted)' }}>{fw.hint}</p>
+          <span className="tag-chip pedas slam-badge">R3 // TARUHAN ALL-IN!</span>
+          <h2>{fw.category}</h2>
         </div>
 
         {isPlayer && (
-          <div className="year-slider-wrap">
-            <div className="field-label">
-              Pasang taruhan poin lo (Benar = Dobel, Salah = Hangus!)
-            </div>
+          <div className="year-slider-wrap stagger-card">
             <div className="year-big-readout">
               {(hasSubmitted ? fw.myWager! : wagerVal).toLocaleString('id-ID')} pts
             </div>
@@ -324,7 +349,11 @@ export function LinimasaStage({
               step={50}
               disabled={hasSubmitted}
               value={hasSubmitted ? fw.myWager! : wagerVal}
-              onChange={(e) => setWagerVal(Number(e.target.value))}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setWagerVal(v);
+                soundEngine.playSliderTick(fw.maxWager > 0 ? v / fw.maxWager : 0);
+              }}
               className="range-y2k"
             />
             {!hasSubmitted && (
@@ -332,23 +361,32 @@ export function LinimasaStage({
                 <button
                   type="button"
                   className="btn btn-chrome btn-sm"
-                  onClick={() => setWagerVal(0)}
+                  onClick={() => {
+                    soundEngine.playClick();
+                    setWagerVal(0);
+                  }}
                 >
-                  MAIN AMAN (0)
+                  0
                 </button>
                 <button
                   type="button"
                   className="btn btn-amber btn-sm"
-                  onClick={() => setWagerVal(Math.round((fw.maxWager * 0.5) / 50) * 50)}
+                  onClick={() => {
+                    soundEngine.playClick();
+                    setWagerVal(Math.round((fw.maxWager * 0.5) / 50) * 50);
+                  }}
                 >
-                  SETENGAH (50%)
+                  50%
                 </button>
                 <button
                   type="button"
                   className="btn btn-primary btn-sm"
-                  onClick={() => setWagerVal(fw.maxWager)}
+                  onClick={() => {
+                    soundEngine.playClick();
+                    setWagerVal(fw.maxWager);
+                  }}
                 >
-                  GAS ALL-IN 100%!
+                  ALL-IN 100%!
                 </button>
               </div>
             )}
@@ -357,24 +395,28 @@ export function LinimasaStage({
               type="button"
               className="btn btn-lime btn-lg"
               disabled={hasSubmitted}
-              onClick={() =>
+              onClick={() => {
+                soundEngine.playLockIn();
                 onSubmitWager(wagerVal, (err) => {
                   if (err) setErrMsg(err);
-                })
-              }
+                });
+              }}
             >
-              {hasSubmitted ? `TARUHAN ${fw.myWager} PTS TERKUNCI ✓` : 'PASANG TARUHAN!'}
+              {hasSubmitted ? `${fw.myWager} PTS ✓` : 'PASANG TARUHAN!'}
             </button>
           </div>
         )}
 
         <div className="crt-panel">
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
+            <LoadingPulse label={`${game.submittedPlayerIds.length}/${players.length} PASANG TARUHAN`} />
+          </div>
           <div className="status-lamps">
             {players.map((p) => {
               const ready = game.submittedPlayerIds.includes(p.id);
               return (
                 <span key={p.id} className={`status-lamp ${ready ? 'ready' : ''}`}>
-                  {p.name} {ready ? 'SUDAH PASANG ✓' : '...'}
+                  {p.name} {ready ? '✓' : '...'}
                 </span>
               );
             })}
@@ -393,15 +435,15 @@ export function LinimasaStage({
     const isReveal = game.subPhase === 'final_reveal';
 
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="stage-transition" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        {isReveal && <ConfettiBurst count={24} />}
         <div className="prompt-billboard">
           <span className="tag-chip pedas">
-            SOAL FINAL ALL-IN • {fq.category}
-            {fq.myWager !== undefined ? ` • TARUHAN LO: ${fq.myWager} PTS` : ''}
+            FINAL ALL-IN {fq.myWager !== undefined ? `• ${fq.myWager} PTS` : ''}
           </span>
           <h2>{fq.prompt}</h2>
           {isReveal && fq.contextNote && (
-            <div className="paper-note" style={{ marginTop: 12, background: 'hsl(92, 66%, 84%)', fontWeight: 700 }}>
+            <div className="paper-note slam-badge" style={{ marginTop: 12, background: 'hsl(92, 66%, 84%)', fontWeight: 700 }}>
               {fq.contextNote}
             </div>
           )}
@@ -415,13 +457,14 @@ export function LinimasaStage({
               <button
                 key={ch.choiceId}
                 type="button"
-                className={`answer-card ${isMine ? 'selected' : ''} ${isCorrect ? 'truth' : ''}`}
+                className={`answer-card stagger-card ${isMine ? 'selected' : ''} ${isCorrect ? 'truth' : ''}`}
                 disabled={isReveal || !isPlayer || Boolean(fq.myChoiceId)}
-                onClick={() =>
+                onClick={() => {
+                  soundEngine.playVoteCast();
                   onSubmitFinalAnswer(ch.choiceId, (err) => {
                     if (err) setErrMsg(err);
-                  })
-                }
+                  });
+                }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <span className="order-num">{ch.choiceId.toUpperCase()}</span>
@@ -429,29 +472,26 @@ export function LinimasaStage({
                     {ch.label}
                   </span>
                 </div>
-                {isCorrect && <span className="tag-chip aman">JAWABAN BENAR!</span>}
+                {isCorrect && <span className="tag-chip aman slam-badge">BENAR!</span>}
               </button>
             );
           })}
         </div>
 
         {isReveal && fq.results && (
-          <div className="win-window">
+          <div className="win-window stagger-card">
             <div className="win-titlebar vermilion">
-              <span>HASIL TARUHAN ALL-IN</span>
+              <span>HASIL ALL-IN</span>
             </div>
             <div className="win-body scoreboard-list">
               {fq.results.map((r) => (
-                <div key={r.playerId} className={`score-row ${r.isCorrect ? 'rank-1' : ''}`}>
+                <div key={r.playerId} className={`score-row stagger-card ${r.isCorrect ? 'rank-1' : ''}`}>
                   <AvatarDisplay avatar={r.avatar} size={40} />
                   <div>
                     <strong>{r.playerName}</strong>{' '}
-                    <span className={`tag-chip ${r.isCorrect ? 'aman' : 'pedas'}`}>
+                    <span className={`tag-chip slam-badge ${r.isCorrect ? 'aman' : 'pedas'}`}>
                       {r.isCorrect ? 'CUAN!' : 'RUNGKAD!'}
                     </span>
-                    <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
-                      Taruhan: {r.wager.toLocaleString('id-ID')} pts
-                    </div>
                   </div>
                   <div
                     className="score-pts"
@@ -459,7 +499,8 @@ export function LinimasaStage({
                       color: r.delta >= 0 ? 'var(--accent-lime-dark)' : 'var(--accent-vermilion)',
                     }}
                   >
-                    {r.delta >= 0 ? `+${r.delta}` : r.delta} pts
+                    {r.delta >= 0 ? '+' : ''}
+                    <AnimatedNumber value={r.delta} suffix=" pts" />
                   </div>
                 </div>
               ))}
@@ -479,7 +520,7 @@ export function LinimasaStage({
   if (game.subPhase === 'scoreboard' && game.scoreboard) {
     return (
       <ScoreboardPanel
-        title={`HASIL RONDE ${game.round} — LINIMASA`}
+        title={`RONDE ${game.round} — LINIMASA`}
         entries={game.scoreboard}
         isMarathon={room.settings.playFormat === 'marathon'}
       />

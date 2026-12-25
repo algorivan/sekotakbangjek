@@ -4,6 +4,7 @@ import { GAME_METADATA, PRESET_AVATARS } from '@sekotakbangjek/shared';
 import { soundEngine } from '../audio/soundEngine';
 import { AvatarCreator } from './AvatarCreator';
 import { AvatarDisplay } from './AvatarDisplay';
+import { LoadingPulse } from './VisualEffects';
 
 interface LandingPageProps {
   initialRoomCode: string;
@@ -32,43 +33,42 @@ export function LandingPage({
   const handleJoinSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!joinCode.trim() || !playerName.trim()) return;
+    soundEngine.playLockIn();
     onJoinRoom(joinCode.trim().toUpperCase(), playerName.trim(), avatar, asAudience);
   };
 
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    soundEngine.playLockIn();
     const resolvedName =
       displayMode === 'tv_host' ? 'Layar Utama TV' : playerName.trim() || 'Bang Jek';
     onCreateRoom(displayMode, resolvedName, avatar);
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+    <div className="stage-transition" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       {/* Hero Banner */}
       <section className="hero-banner">
         <div className="hero-marquee">
-          <span>WARNET BILLING v20.26 // PARTY PACK TONGKRONGAN INDONESIA 2000–2026</span>
-          <span>2–8 PEMAIN + PENONTON + SMART BOT + MYINSTANTS INDO</span>
+          <span>WARNET BILLING // INDO 2000–2026</span>
+          <span>2–8 PEMAIN • AUDIENCE • SMART BOT</span>
         </div>
         <div className="hero-inner">
           <div>
             <h1 className="hero-title">
               SEKOTAK <span>BANG JEK</span>
             </h1>
-            <p className="hero-subtitle">
-              Game party multiplayer ala Jackbox penuh roasting, hoaks, dan nostalgia tren Indonesia
-              dari zaman billing warnet 2000 sampai era cek khodam, padel &amp; AI slop 2026.
-              Cukup pakai 4 huruf Room Code — tanpa login!
-            </p>
-            <div className="game-pills-grid">
+
+            <div className="game-pills-grid" style={{ marginTop: 18 }}>
               {Object.values(GAME_METADATA).map((g) => (
-                <div key={g.id} className="game-pill-card">
+                <div key={g.id} className="game-pill-card stagger-card">
                   <strong>{g.name}</strong>
-                  <span>{g.tagline}</span>
+                  <span>{g.badge}</span>
                 </div>
               ))}
             </div>
-            <div style={{ marginTop: 14, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+
+            <div style={{ marginTop: 16, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
               <button
                 type="button"
                 className="btn btn-amber btn-sm"
@@ -77,14 +77,15 @@ export function LandingPage({
                   soundEngine.playMcLine('mc-welcome');
                 }}
               >
-                DENGERIN SAMBUTAN MC BANG JEK + BGM INDO
+                PLAY BGM &amp; MC BANG JEK
               </button>
+              {busy && <LoadingPulse label="MENGHUBUNGKAN..." />}
             </div>
           </div>
 
           <div className="win-window" style={{ boxShadow: 'var(--shadow-hard)' }}>
             <div className="win-titlebar amber">
-              <span>PROFIL &amp; AVATAR KAMU</span>
+              <span>PROFIL &amp; AVATAR</span>
               <span className="win-dots">
                 <span className="win-dot" />
                 <span className="win-dot" />
@@ -95,19 +96,25 @@ export function LandingPage({
                 <AvatarDisplay avatar={avatar} size={56} />
                 <div style={{ flex: 1 }}>
                   <label className="field-label" htmlFor="landing-name">
-                    Nama Tongkrongan
+                    NAMA
                   </label>
                   <input
                     id="landing-name"
                     className="input-y2k"
                     maxLength={18}
-                    placeholder="Contoh: BudiWarnet"
+                    placeholder="Nama..."
                     value={playerName}
                     onChange={(e) => setPlayerName(e.target.value)}
                   />
                 </div>
               </div>
-              <AvatarCreator value={avatar} onChange={setAvatar} />
+              <AvatarCreator
+                value={avatar}
+                onChange={(next) => {
+                  soundEngine.playClick();
+                  setAvatar(next);
+                }}
+              />
             </div>
           </div>
         </div>
@@ -115,12 +122,12 @@ export function LandingPage({
 
       {error && (
         <div
-          className="win-window"
+          className="win-window slam-badge"
           role="alert"
           style={{ borderColor: 'var(--accent-vermilion)' }}
         >
           <div className="win-titlebar vermilion">
-            <span>PERINGATAN OPERATOR BILLING</span>
+            <span>ERROR</span>
           </div>
           <div className="win-body" style={{ fontWeight: 700 }}>
             {error}
@@ -131,9 +138,9 @@ export function LandingPage({
       {/* Join vs Create Split */}
       <div className="landing-split">
         {/* Gabung Room */}
-        <section className="win-window">
+        <section className="win-window stagger-card">
           <div className="win-titlebar vermilion">
-            <span>GABUNG ROOM (PAKAI KODE 4 HURUF)</span>
+            <span>GABUNG ROOM</span>
             <span className="win-dots">
               <span className="win-dot" />
               <span className="win-dot" />
@@ -146,7 +153,7 @@ export function LandingPage({
           >
             <div>
               <label className="field-label" htmlFor="join-room-code">
-                Kode Room
+                KODE 4 HURUF
               </label>
               <input
                 id="join-room-code"
@@ -172,9 +179,12 @@ export function LandingPage({
               <input
                 type="checkbox"
                 checked={asAudience}
-                onChange={(e) => setAsAudience(e.target.checked)}
+                onChange={(e) => {
+                  soundEngine.playToggle(e.target.checked);
+                  setAsAudience(e.target.checked);
+                }}
               />
-              Masuk sebagai Penonton (Audience — ikut vote &amp; lempar stiker/sound!)
+              PENONTON (AUDIENCE)
             </label>
 
             <button
@@ -183,20 +193,15 @@ export function LandingPage({
               className="btn btn-primary btn-lg btn-block"
               disabled={busy || joinCode.trim().length < 4 || !playerName.trim()}
             >
-              {busy ? 'MENGHUBUNGKAN...' : 'MASUK BILIK ROOM'}
+              {busy ? 'MASUK...' : 'MASUK BILIK ROOM'}
             </button>
-            {!playerName.trim() && (
-              <small style={{ color: 'var(--ink-muted)', fontWeight: 600 }}>
-                Isi dulu Nama Tongkrongan di panel atas ya.
-              </small>
-            )}
           </form>
         </section>
 
         {/* Buka Room Baru */}
-        <section className="win-window">
+        <section className="win-window stagger-card">
           <div className="win-titlebar">
-            <span>BUKA ROOM BARU (HOST BILLING)</span>
+            <span>BUKA ROOM BARU</span>
             <span className="win-dots">
               <span className="win-dot" />
               <span className="win-dot" />
@@ -208,40 +213,38 @@ export function LandingPage({
             style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
           >
             <div>
-              <div className="field-label">Pilih Mode Layar Hybrid</div>
+              <div className="field-label">MODE LAYAR</div>
               <div className="segmented-row">
                 <button
                   id="mode-all-in-one"
                   type="button"
                   className={`seg-btn ${displayMode === 'all_in_one' ? 'active' : ''}`}
-                  onClick={() => setDisplayMode('all_in_one')}
+                  onClick={() => {
+                    soundEngine.playClick();
+                    setDisplayMode('all_in_one');
+                  }}
                 >
-                  MODE ALL-IN-ONE
+                  ALL-IN-ONE
                 </button>
                 <button
                   id="mode-tv-host"
                   type="button"
                   className={`seg-btn ${displayMode === 'tv_host' ? 'active' : ''}`}
-                  onClick={() => setDisplayMode('tv_host')}
+                  onClick={() => {
+                    soundEngine.playClick();
+                    setDisplayMode('tv_host');
+                  }}
                 >
-                  LAYAR TV + HP CONTROLLER
+                  TV + HP CONTROLLER
                 </button>
               </div>
             </div>
 
-            <div className="paper-note" style={{ fontSize: '0.86rem', fontWeight: 600 }}>
-              {displayMode === 'all_in_one' ? (
-                <>
-                  <strong>All-in-One:</strong> Cocok buat main jarak jauh atau langsung di HP/laptop
-                  masing-masing. Host langsung ikut main di kursi PC-01, gak perlu share screen!
-                </>
-              ) : (
-                <>
-                  <strong>Layar TV / Share Screen + HP Controller:</strong> Layar ini jadi Papan TV
-                  Utama (lengkap dengan QR Code &amp; audio MyInstants). Pemain scan QR pakai HP
-                  sebagai controller!
-                </>
-              )}
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <span className="tag-chip">
+                {displayMode === 'all_in_one' ? 'MAIN DI LAYAR MASING-MASING' : 'SHARE SCREEN + QR HP'}
+              </span>
+              <span className="tag-chip aman">TANPA LOGIN</span>
             </div>
 
             <button
@@ -250,7 +253,7 @@ export function LandingPage({
               className="btn btn-lime btn-lg btn-block"
               disabled={busy}
             >
-              {busy ? 'MEMBUKA BILLING...' : 'BUKA ROOM SEKARANG'}
+              {busy ? 'MEMBUKA...' : 'BUKA ROOM SEKARANG'}
             </button>
           </form>
         </section>

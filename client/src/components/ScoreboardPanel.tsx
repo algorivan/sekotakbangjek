@@ -1,5 +1,6 @@
 import type { ScoreboardEntry } from '@sekotakbangjek/shared';
 import { AvatarDisplay } from './AvatarDisplay';
+import { AnimatedNumber } from './VisualEffects';
 
 interface ScoreboardPanelProps {
   title: string;
@@ -9,15 +10,15 @@ interface ScoreboardPanelProps {
 
 export function ScoreboardPanel({ title, entries, isMarathon }: ScoreboardPanelProps) {
   return (
-    <div className="win-window">
+    <div className="win-window stage-transition">
       <div className="win-titlebar amber">
         <span>{title}</span>
-        <span>KLASEMEN BILLING</span>
+        <span>KLASEMEN</span>
       </div>
       <div className="win-body">
         <div className="scoreboard-list">
           {entries.map((row, idx) => (
-            <div key={row.playerId} className={`score-row ${idx === 0 ? 'rank-1' : ''}`}>
+            <div key={row.playerId} className={`score-row stagger-card ${idx === 0 ? 'rank-1' : ''}`}>
               <div className="order-num">#{idx + 1}</div>
               <AvatarDisplay avatar={row.avatar} size={42} />
               <div>
@@ -27,14 +28,17 @@ export function ScoreboardPanel({ title, entries, isMarathon }: ScoreboardPanelP
                 </div>
                 {isMarathon && (
                   <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', fontWeight: 700 }}>
-                    Total Marathon: {row.marathonScore.toLocaleString('id-ID')} pts
+                    MARATHON: <AnimatedNumber value={row.marathonScore} suffix=" pts" />
                   </div>
                 )}
               </div>
               <div className="score-pts">
-                <div>{row.score.toLocaleString('id-ID')} pts</div>
+                <div>
+                  <AnimatedNumber value={row.score} suffix=" pts" />
+                </div>
                 {row.delta !== 0 && (
                   <div
+                    className="slam-badge"
                     style={{
                       fontSize: '0.78rem',
                       color: row.delta > 0 ? 'var(--accent-lime-dark)' : 'var(--accent-vermilion)',

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { NgibulView, RoomStateView } from '@sekotakbangjek/shared';
+import { soundEngine } from '../../audio/soundEngine';
 import { ScoreboardPanel } from '../ScoreboardPanel';
+import { AnimatedNumber, ConfettiBurst, LoadingPulse } from '../VisualEffects';
 
 interface NgibulStageProps {
   room: RoomStateView;
@@ -30,40 +32,40 @@ export function NgibulStage({
 
   if (game.subPhase === 'intro') {
     return (
-      <div className="prompt-billboard">
-        <span className="tag-chip pedas" style={{ fontSize: '0.88rem' }}>
-          MINI-GAME #2 // FAKTA NYATA VS HOAKS
+      <div className="prompt-billboard intro-splash">
+        <span className="tag-chip pedas slam-badge" style={{ fontSize: '0.88rem' }}>
+          MINI-GAME #2
         </span>
-        <h1 style={{ fontSize: 'clamp(2.2rem, 5vw, 3.6rem)', marginTop: 10 }}>NGIBUL</h1>
-        <p style={{ fontSize: '1.08rem', fontWeight: 700, color: 'var(--ink-muted)', maxWidth: 640, margin: '12px auto 0' }}>
-          Berita &amp; fakta viral Indonesia 2000–2026 disensor! Tulis kebohongan paling meyakinkan
-          buat nipu teman lo (+500 per korban), tebak fakta aslinya (+1000), dan klik tombol NGAKAK
-          buat hoaks terkocak!
-        </p>
+        <h1 style={{ fontSize: 'clamp(2.4rem, 5.5vw, 3.9rem)', marginTop: 10 }}>NGIBUL</h1>
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 12, flexWrap: 'wrap' }}>
+          <span className="tag-chip">TIPU +500</span>
+          <span className="tag-chip aman">FAKTA +1000</span>
+          <span className="tag-chip vip">NGAKAK +250</span>
+        </div>
       </div>
     );
   }
 
   if (game.subPhase === 'lie') {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="stage-transition" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div className="prompt-billboard">
           <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
             <span className="tag-chip">
-              RONDE {game.round} • SOAL {game.questionIndex + 1}/{game.totalQuestions}
+              R{game.round} • {game.questionIndex + 1}/{game.totalQuestions}
             </span>
             <span className="tag-chip">{game.category}</span>
-            <span className="tag-chip">ERA {game.era.toUpperCase()}</span>
-            {game.isDoublePoints && <span className="tag-chip pedas">FINAL POIN 2X!</span>}
+            <span className="tag-chip">{game.era.toUpperCase()}</span>
+            {game.isDoublePoints && <span className="tag-chip pedas slam-badge">2X!</span>}
           </div>
           <h2>{game.blankedPrompt}</h2>
         </div>
 
         {isPlayer && !game.myLieSubmitted && (
-          <div className="win-window">
+          <div className="win-window stagger-card">
             <div className="win-titlebar vermilion">
-              <span>KARANG KEBOHONGAN PALING MEYAKINKAN</span>
-              <span>JANGAN TULIS FAKTA ASLI!</span>
+              <span>TULIS HOAKS</span>
+              <span>ANTI FAKTA ASLI</span>
             </div>
             <form
               className="win-body"
@@ -72,8 +74,12 @@ export function NgibulStage({
                 e.preventDefault();
                 if (!lieDraft.trim()) return;
                 setErrMsg(null);
+                soundEngine.playLockIn();
                 onSubmitLie(lieDraft.trim(), (err) => {
-                  if (err) setErrMsg(err);
+                  if (err) {
+                    soundEngine.playCue('fail');
+                    setErrMsg(err);
+                  }
                 });
               }}
             >
@@ -81,14 +87,14 @@ export function NgibulStage({
                 id="ngibul-lie-input"
                 className="input-y2k"
                 maxLength={80}
-                placeholder="Ketik kata/frasa palsu untuk mengisi _______ ..."
+                placeholder="Isi hoaks..."
                 value={lieDraft}
                 onChange={(e) => setLieDraft(e.target.value)}
                 autoFocus
               />
               {errMsg && (
                 <div
-                  className="paper-note"
+                  className="paper-note slam-badge"
                   style={{
                     background: 'hsl(11, 88%, 92%)',
                     color: 'var(--accent-vermilion-dark)',
@@ -104,29 +110,21 @@ export function NgibulStage({
                 className="btn btn-primary btn-lg"
                 disabled={!lieDraft.trim()}
               >
-                SEBARKAN HOAKS INI!
+                SEBARKAN HOAKS!
               </button>
             </form>
           </div>
         )}
 
         {isPlayer && game.myLieSubmitted && (
-          <div className="paper-note" style={{ textAlign: 'center', fontWeight: 800 }}>
-            Hoaks lo terkunci: &ldquo;{game.myLieText}&rdquo; — nunggu warga lain selesai ngarang...
+          <div className="paper-note slam-badge" style={{ textAlign: 'center', fontWeight: 800 }}>
+            &ldquo;{game.myLieText}&rdquo; ✓
           </div>
         )}
 
         <div className="crt-panel">
-          <div
-            style={{
-              textAlign: 'center',
-              fontFamily: 'var(--font-mono)',
-              fontSize: '0.82rem',
-              marginBottom: 10,
-              color: 'var(--accent-amber)',
-            }}
-          >
-            STATUS BIKIN HOAKS ({game.submittedPlayerIds.length}/{players.length})
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
+            <LoadingPulse label={`${game.submittedPlayerIds.length}/${players.length} HOAKS MASUK`} />
           </div>
           <div className="status-lamps">
             {players.map((p) => {
@@ -148,17 +146,19 @@ export function NgibulStage({
     const canVote = room.me.role !== 'host_tv' && !isReveal;
 
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="stage-transition" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        {isReveal && <ConfettiBurst count={20} />}
+
         <div className="prompt-billboard">
           <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
             <span className="tag-chip">{game.category}</span>
-            {game.isDoublePoints && <span className="tag-chip pedas">POIN 2X!</span>}
-            {isReveal && game.year && <span className="tag-chip vip">TAHUN {game.year}</span>}
+            {game.isDoublePoints && <span className="tag-chip pedas">2X!</span>}
+            {isReveal && game.year && <span className="tag-chip vip slam-badge">{game.year}</span>}
           </div>
           <h2>{game.blankedPrompt}</h2>
           {isReveal && game.truthText && (
             <div
-              className="paper-note"
+              className="paper-note slam-badge"
               style={{
                 marginTop: 14,
                 background: 'hsl(92, 66%, 84%)',
@@ -170,13 +170,8 @@ export function NgibulStage({
                 FAKTA ASLI: <span style={{ textTransform: 'uppercase' }}>{game.truthText}</span>
               </div>
               {game.contextNote && (
-                <div style={{ marginTop: 4, fontSize: '0.9rem', fontWeight: 600 }}>
+                <div style={{ marginTop: 4, fontSize: '0.88rem', fontWeight: 600 }}>
                   {game.contextNote}
-                </div>
-              )}
-              {(game.audienceTruthVotes ?? 0) > 0 && (
-                <div style={{ marginTop: 4, fontSize: '0.8rem', fontWeight: 700 }}>
-                  Penonton (Audience) yang berhasil tebak benar: {game.audienceTruthVotes}
                 </div>
               )}
             </div>
@@ -187,22 +182,26 @@ export function NgibulStage({
           {game.options.map((opt) => {
             const isPicked = game.myVoteOptionId === opt.optionId;
             const isNgakak = game.myNgakakOptionId === opt.optionId;
+            const fooledCount = opt.fooledNames?.length ?? 0;
+
             return (
               <div
                 key={opt.optionId}
-                className={`answer-card ${isPicked ? 'selected' : ''} ${
+                className={`answer-card stagger-card ${isPicked ? 'selected' : ''} ${
                   isReveal && opt.isTruth ? 'truth' : ''
                 }`}
                 style={{ cursor: 'default' }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
                   <div className="answer-text">{opt.text}</div>
-                  {isReveal && opt.isTruth && <span className="tag-chip aman">FAKTA ASLI!</span>}
+                  {isReveal && opt.isTruth && (
+                    <span className="tag-chip aman slam-badge">FAKTA ASLI!</span>
+                  )}
                   {isReveal && !opt.isTruth && opt.authorNames && opt.authorNames.length > 0 && (
-                    <span className="tag-chip pedas">HOAKS: {opt.authorNames.join(' & ')}</span>
+                    <span className="tag-chip pedas slam-badge">HOAKS: {opt.authorNames.join(' & ')}</span>
                   )}
                   {isReveal && !opt.isTruth && (!opt.authorNames || opt.authorNames.length === 0) && (
-                    <span className="tag-chip">JEBAKAN BANG JEK</span>
+                    <span className="tag-chip">JEBAKAN</span>
                   )}
                 </div>
 
@@ -214,16 +213,13 @@ export function NgibulStage({
                       disabled={Boolean(opt.isMine)}
                       onClick={() => {
                         setErrMsg(null);
+                        soundEngine.playVoteCast();
                         onVoteOption(opt.optionId, (err) => {
                           if (err) setErrMsg(err);
                         });
                       }}
                     >
-                      {opt.isMine
-                        ? 'KARANGAN LO SENDIRI'
-                        : isPicked
-                          ? 'TEBAKAN LO ✓'
-                          : 'INI FAKTA ASLI!'}
+                      {opt.isMine ? 'MILIK LO' : isPicked ? 'TERPILIH ✓' : 'FAKTA ASLI!'}
                     </button>
                     {!opt.isMine && (
                       <button
@@ -231,12 +227,13 @@ export function NgibulStage({
                         className={`btn btn-sm ${isNgakak ? 'btn-amber' : 'btn-paper'}`}
                         onClick={() => {
                           setErrMsg(null);
+                          soundEngine.playCue('sticker_wkwk');
                           onLikeLie(opt.optionId, (err) => {
                             if (err) setErrMsg(err);
                           });
                         }}
                       >
-                        {isNgakak ? 'NGAKAK! ✓' : 'KASIH NGAKAK'}
+                        {isNgakak ? 'NGAKAK ✓' : 'NGAKAK'}
                       </button>
                     )}
                   </div>
@@ -247,7 +244,7 @@ export function NgibulStage({
                     style={{
                       borderTop: '2px dashed var(--ink-dark)',
                       paddingTop: 8,
-                      fontSize: '0.84rem',
+                      fontSize: '0.82rem',
                       fontWeight: 700,
                       display: 'flex',
                       justifyContent: 'space-between',
@@ -256,14 +253,18 @@ export function NgibulStage({
                     }}
                   >
                     <span>
-                      {opt.fooledNames && opt.fooledNames.length > 0
-                        ? `Korban ketipu: ${opt.fooledNames.join(', ')}`
+                      {fooledCount > 0
+                        ? `TERTIPU: ${opt.fooledNames!.join(', ')}`
                         : opt.isTruth
-                          ? 'Yang pilih ini panen poin!'
-                          : 'Gak ada yang ketipu'}
+                          ? 'BENAR!'
+                          : 'AMAN'}
                     </span>
                     <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--accent-vermilion)' }}>
-                      {(opt.pointsForAuthor ?? 0) > 0 && `+${opt.pointsForAuthor} tipu`}
+                      {(opt.pointsForAuthor ?? 0) > 0 && (
+                        <>
+                          +<AnimatedNumber value={opt.pointsForAuthor ?? 0} /> tipu
+                        </>
+                      )}
                       {(opt.ngakakCount ?? 0) > 0 && ` • ${opt.ngakakCount} NGAKAK`}
                     </span>
                   </div>
@@ -285,7 +286,7 @@ export function NgibulStage({
   if (game.subPhase === 'scoreboard' && game.scoreboard) {
     return (
       <ScoreboardPanel
-        title={`HASIL RONDE ${game.round} — NGIBUL`}
+        title={`RONDE ${game.round} — NGIBUL`}
         entries={game.scoreboard}
         isMarathon={room.settings.playFormat === 'marathon'}
       />

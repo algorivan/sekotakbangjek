@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { BacotanView, RoomStateView } from '@sekotakbangjek/shared';
+import { soundEngine } from '../../audio/soundEngine';
 import { AvatarDisplay } from '../AvatarDisplay';
 import { ScoreboardPanel } from '../ScoreboardPanel';
+import { AnimatedNumber, ConfettiBurst, LoadingPulse } from '../VisualEffects';
 
 interface BacotanStageProps {
   room: RoomStateView;
@@ -35,15 +37,16 @@ export function BacotanStage({
 
   if (game.subPhase === 'intro') {
     return (
-      <div className="prompt-billboard">
-        <span className="tag-chip pedas" style={{ fontSize: '0.88rem' }}>
-          MINI-GAME #1 // ADU ROASTING
+      <div className="prompt-billboard intro-splash">
+        <span className="tag-chip pedas slam-badge" style={{ fontSize: '0.88rem' }}>
+          MINI-GAME #1
         </span>
-        <h1 style={{ fontSize: 'clamp(2.2rem, 5vw, 3.6rem)', marginTop: 10 }}>BACOTAN</h1>
-        <p style={{ fontSize: '1.08rem', fontWeight: 700, color: 'var(--ink-muted)', maxWidth: 620, margin: '12px auto 0' }}>
-          Jawab prompt tren Indonesia se-kocak atau se-pedas mungkin! Ronde 1 &amp; 2 duel 1v1,
-          Ronde 3 BACOTAN PAMUNGKAS skor 2X lipat!
-        </p>
+        <h1 style={{ fontSize: 'clamp(2.4rem, 5.5vw, 3.9rem)', marginTop: 10 }}>BACOTAN</h1>
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 12, flexWrap: 'wrap' }}>
+          <span className="tag-chip">DUEL 1v1</span>
+          <span className="tag-chip vip">SAPU BERSIH +500</span>
+          <span className="tag-chip pedas">FINAL 2X</span>
+        </div>
       </div>
     );
   }
@@ -53,37 +56,32 @@ export function BacotanStage({
     const activePrompt = pendingPrompts[0];
 
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="stage-transition" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div className="prompt-billboard">
           <span className="tag-chip vip">
             {game.subPhase === 'final_write'
-              ? 'RONDE 3 // BACOTAN PAMUNGKAS (POIN 2X!)'
-              : `RONDE ${game.round} // TULIS JAWABAN DI HP`}
+              ? 'RONDE 3 // BACOTAN PAMUNGKAS (2X)'
+              : `RONDE ${game.round}`}
           </span>
           {game.subPhase === 'final_write' && game.finalStage ? (
-            <>
-              <h2>{game.finalStage.promptText}</h2>
-              <p style={{ margin: '8px 0 0', fontWeight: 600, color: 'var(--ink-muted)' }}>
-                {game.finalStage.hint}
-              </p>
-            </>
+            <h2>{game.finalStage.promptText}</h2>
           ) : (
             <h2>
               {isPlayer
                 ? pendingPrompts.length > 0
-                  ? `Sisa ${pendingPrompts.length} soal lagi untuk dijawab!`
-                  : 'Semua jawaban lo sudah masuk! Nunggu warga lain selesai ngetik...'
-                : 'Semua pemain sedang meracik bacotan terbaik mereka...'}
+                  ? `${pendingPrompts.length} SOAL`
+                  : 'TERKIRIM ✓'
+                : 'MENUNGGU JAWABAN...'}
             </h2>
           )}
         </div>
 
         {/* Player input card */}
         {isPlayer && activePrompt && (
-          <div className="win-window">
+          <div className="win-window stagger-card">
             <div className="win-titlebar vermilion">
               <span>{activePrompt.category}</span>
-              <span>ERA {activePrompt.era.toUpperCase()}</span>
+              <span>{activePrompt.era.toUpperCase()}</span>
             </div>
             <form
               className="win-body"
@@ -93,6 +91,7 @@ export function BacotanStage({
                 const val = (drafts[activePrompt.promptId] ?? '').trim();
                 if (!val) return;
                 setFormErr(null);
+                soundEngine.playLockIn();
                 onSubmitAnswer(activePrompt.promptId, val, (err) => {
                   if (err) setFormErr(err);
                 });
@@ -104,7 +103,7 @@ export function BacotanStage({
                 className="textarea-y2k"
                 rows={3}
                 maxLength={120}
-                placeholder="Ketik jawaban paling kocak/pedas di sini (maks 120 huruf)..."
+                placeholder="Jawaban..."
                 value={drafts[activePrompt.promptId] ?? ''}
                 onChange={(e) =>
                   setDrafts((prev) => ({ ...prev, [activePrompt.promptId]: e.target.value }))
@@ -128,16 +127,8 @@ export function BacotanStage({
 
         {/* PC Status Lamps */}
         <div className="crt-panel">
-          <div
-            style={{
-              textAlign: 'center',
-              fontFamily: 'var(--font-mono)',
-              fontSize: '0.82rem',
-              marginBottom: 10,
-              color: 'var(--accent-amber)',
-            }}
-          >
-            STATUS BILLING PEMAIN ({game.submittedPlayerIds.length}/{players.length} SELESAI)
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
+            <LoadingPulse label={`${game.submittedPlayerIds.length}/${players.length} SELESAI`} />
           </div>
           <div className="status-lamps">
             {players.map((p) => {
@@ -157,12 +148,26 @@ export function BacotanStage({
   if ((game.subPhase === 'vote' || game.subPhase === 'reveal') && game.currentMatchup) {
     const m = game.currentMatchup;
     const isReveal = game.subPhase === 'reveal';
+    const hasSapuBersih = isReveal && m.options.some((o) => o.isSapuBersih);
+    const totalVotes = m.options.reduce(
+      (acc, o) => acc + (o.votes ?? 0) + (o.audienceVotes ?? 0),
+      0
+    );
+    const maxVotes = Math.max(
+      1,
+      ...m.options.map((o) => (o.votes ?? 0) + (o.audienceVotes ?? 0))
+    );
 
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div
+        className={`stage-transition ${hasSapuBersih ? 'sapu-bersih-shake' : ''}`}
+        style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
+      >
+        {hasSapuBersih && <ConfettiBurst count={28} />}
+
         <div className="prompt-billboard">
           <span className="tag-chip">
-            DUEL {game.matchupIndex + 1}/{game.totalMatchups} • {m.category} • ERA{' '}
+            DUEL {game.matchupIndex + 1}/{game.totalMatchups} • {m.category} •{' '}
             {m.era.toUpperCase()}
           </span>
           <h2>{m.promptText}</h2>
@@ -171,16 +176,21 @@ export function BacotanStage({
         <div className="duel-grid">
           {m.options.map((opt, idx) => {
             const isSelected = m.myVoteOptionId === opt.optionId;
+            const optVotes = (opt.votes ?? 0) + (opt.audienceVotes ?? 0);
+            const pct = totalVotes > 0 ? Math.round((optVotes / totalVotes) * 100) : 0;
+            const isWinner = isReveal && optVotes === maxVotes && optVotes > 0;
+
             return (
               <button
                 key={opt.optionId}
                 type="button"
-                className={`answer-card ${isSelected ? 'selected' : ''} ${
+                className={`answer-card stagger-card ${isSelected ? 'selected' : ''} ${
                   opt.isSapuBersih ? 'sapu-bersih' : ''
                 }`}
                 disabled={isReveal || !m.canVote}
                 onClick={() => {
                   setFormErr(null);
+                  soundEngine.playVoteCast();
                   onVote(opt.optionId, (err) => {
                     if (err) setFormErr(err);
                   });
@@ -189,7 +199,12 @@ export function BacotanStage({
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
                     <span className="tag-chip">{idx === 0 ? 'KUBU A' : 'KUBU B'}</span>
-                    {opt.isSapuBersih && <span className="tag-chip pedas">SAPU BERSIH +500!</span>}
+                    {opt.isSapuBersih && (
+                      <span className="tag-chip pedas slam-badge">SAPU BERSIH +500!</span>
+                    )}
+                    {isSelected && !isReveal && (
+                      <span className="tag-chip aman slam-badge">TERPILIH ✓</span>
+                    )}
                   </div>
                   <div className="answer-text">&ldquo;{opt.text}&rdquo;</div>
                 </div>
@@ -201,9 +216,16 @@ export function BacotanStage({
                       paddingTop: 10,
                       display: 'flex',
                       flexDirection: 'column',
-                      gap: 6,
+                      gap: 8,
                     }}
                   >
+                    {/* Animated Vote Meter Bar */}
+                    <div className="vote-meter-track">
+                      <div
+                        className={`vote-meter-fill ${isWinner ? 'winner' : ''}`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       {opt.authorAvatar && <AvatarDisplay avatar={opt.authorAvatar} size={36} />}
                       <strong>{opt.authorName}</strong>
@@ -215,26 +237,19 @@ export function BacotanStage({
                           color: 'var(--accent-vermilion)',
                         }}
                       >
-                        +{opt.pointsEarned ?? 0} pts
+                        +<AnimatedNumber value={opt.pointsEarned ?? 0} suffix=" pts" />
                       </span>
                     </div>
-                    <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--ink-muted)' }}>
-                      Vote Pemain: {opt.votes ?? 0}
+                    <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-muted)' }}>
+                      {pct}% ({optVotes} vote)
                       {opt.voterNames && opt.voterNames.length > 0
-                        ? ` (${opt.voterNames.join(', ')})`
+                        ? ` — ${opt.voterNames.join(', ')}`
                         : ''}
-                      {(opt.audienceVotes ?? 0) > 0 && ` • Netizen: ${opt.audienceVotes}`}
                     </div>
                   </div>
                 ) : (
-                  <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--ink-muted)' }}>
-                    {isSelected
-                      ? 'PILIHAN LO TERKUNCI ✓'
-                      : m.canVote
-                        ? 'KLIK UNTUK VOTE JAWABAN INI'
-                        : room.me.role === 'host_tv'
-                          ? 'Menunggu vote dari HP pemain...'
-                          : 'Lo lagi tanding di duel ini — duduk manis aja!'}
+                  <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-muted)' }}>
+                    {isSelected ? 'TERKUNCI ✓' : m.canVote ? 'VOTE!' : 'DUEL AKTIF'}
                   </div>
                 )}
               </button>
@@ -258,9 +273,9 @@ export function BacotanStage({
     const canVoteFinal = room.me.role !== 'host_tv' && !isReveal && !alreadyVoted;
 
     const assignMedal = (tier: 'gold' | 'silver' | 'bronze', entryId: string) => {
+      soundEngine.playMedal(tier);
       setMedals((prev) => {
         const next = { ...prev };
-        // Remove entryId from any other medal tier if already picked
         if (next.gold === entryId) next.gold = undefined;
         if (next.silver === entryId) next.silver = undefined;
         if (next.bronze === entryId) next.bronze = undefined;
@@ -270,23 +285,18 @@ export function BacotanStage({
     };
 
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="stage-transition" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        {isReveal && <ConfettiBurst count={24} />}
         <div className="prompt-billboard">
-          <span className="tag-chip pedas">BACOTAN PAMUNGKAS — POIN 2X!</span>
+          <span className="tag-chip pedas slam-badge">BACOTAN PAMUNGKAS — 2X!</span>
           <h2>{fs.promptText}</h2>
-          {canVoteFinal && (
-            <p style={{ margin: '8px 0 0', fontWeight: 700, color: 'var(--ink-muted)' }}>
-              Kasih medali EMAS (+600), PERAK (+400), &amp; PERUNGGU (+200) ke jawaban lawan paling
-              pecah!
-            </p>
-          )}
         </div>
 
         <div className="ngibul-grid">
           {fs.entries.map((entry) => (
             <div
               key={entry.entryId}
-              className="answer-card"
+              className="answer-card stagger-card"
               style={{
                 cursor: 'default',
                 background:
@@ -325,7 +335,7 @@ export function BacotanStage({
                       color: 'var(--accent-vermilion)',
                     }}
                   >
-                    +{entry.totalPoints ?? 0} pts
+                    +<AnimatedNumber value={entry.totalPoints ?? 0} suffix=" pts" />
                   </span>
                 </div>
               ) : canVoteFinal && !entry.isMine ? (
@@ -353,13 +363,9 @@ export function BacotanStage({
                   </button>
                 </div>
               ) : (
-                <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-muted)' }}>
-                  {entry.isMine
-                    ? 'Jawaban lo sendiri (tidak bisa di-vote)'
-                    : alreadyVoted
-                      ? 'Medali lo sudah dikirim ✓'
-                      : 'Menunggu hasil medali...'}
-                </div>
+                <span className="tag-chip">
+                  {entry.isMine ? 'MILIK LO' : alreadyVoted ? 'MEDALI TERKIRIM ✓' : 'MENUNGGU'}
+                </span>
               )}
             </div>
           ))}
@@ -373,12 +379,13 @@ export function BacotanStage({
             disabled={!medals.gold && !medals.silver && !medals.bronze}
             onClick={() => {
               setFormErr(null);
+              soundEngine.playLockIn();
               onVoteFinal(medals, (err) => {
                 if (err) setFormErr(err);
               });
             }}
           >
-            KUNCI MEDALI PILIHAN LO!
+            KUNCI MEDALI!
           </button>
         )}
 
@@ -394,7 +401,7 @@ export function BacotanStage({
   if (game.subPhase === 'scoreboard' && game.scoreboard) {
     return (
       <ScoreboardPanel
-        title={`HASIL RONDE ${game.round} — BACOTAN`}
+        title={`RONDE ${game.round} — BACOTAN`}
         entries={game.scoreboard}
         isMarathon={room.settings.playFormat === 'marathon'}
       />

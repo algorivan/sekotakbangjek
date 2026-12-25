@@ -127,6 +127,7 @@ export function App() {
 
       if (phaseKey !== prevPhaseKeyRef.current) {
         prevPhaseKeyRef.current = phaseKey;
+        soundEngine.playWhoosh();
         if (nextState.phase === 'lobby') {
           soundEngine.playMcLine('mc-lobby');
         } else if (nextState.phase === 'podium') {
@@ -291,8 +292,10 @@ export function App() {
           <button
             type="button"
             className={`btn btn-sm ${bgmEnabled && !muted ? 'btn-lime' : 'btn-chrome'}`}
-            onClick={() => setBgmEnabled((b) => !b)}
-            title="Toggle Musik Latar Khas Indo (BGM)"
+            onClick={() => {
+              soundEngine.playToggle(!bgmEnabled);
+              setBgmEnabled((b) => !b);
+            }}
           >
             {bgmEnabled ? 'BGM: ON' : 'BGM: OFF'}
           </button>
@@ -300,23 +303,27 @@ export function App() {
             type="button"
             className={`btn btn-sm ${muted ? 'btn-chrome' : 'btn-amber'}`}
             onClick={() => setMuted((m) => !m)}
-            title="Toggle Audio MC Bang Jek, MyInstants & Retro SFX"
           >
             {muted ? 'AUDIO: OFF' : 'AUDIO: ON'}
           </button>
           <button
             type="button"
             className={`btn btn-sm ${crtEnabled ? 'btn-blue' : 'btn-chrome'}`}
-            onClick={() => setCrtEnabled((c) => !c)}
-            title="Toggle Scanline TV Tabung CRT"
+            onClick={() => {
+              soundEngine.playToggle(!crtEnabled);
+              setCrtEnabled((c) => !c);
+            }}
           >
-            {crtEnabled ? 'CRT FX: ON' : 'CRT FX: OFF'}
+            {crtEnabled ? 'CRT: ON' : 'CRT: OFF'}
           </button>
           {room && (
             <button
               type="button"
               className="btn btn-paper btn-sm"
-              onClick={handleLeaveRoom}
+              onClick={() => {
+                soundEngine.playClick();
+                handleLeaveRoom();
+              }}
             >
               KELUAR
             </button>
