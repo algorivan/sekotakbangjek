@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  containsProfanity,
   getLexiconStats,
   isEquivalentIndonesianAnswer,
   normalizeIndonesianText,
-} from '../content/slangEngine.js';
-import { containsProfanity, sanitizePlayerText } from '../content/profanityFilter.js';
+  sanitizePlayerText,
+} from '@sekotakbangjek/shared';
 
 describe('Indonesian Slang Engine & Profanity Policy', () => {
   it('loads compiled MIT slang lexicon with > 2,000 mappings', () => {

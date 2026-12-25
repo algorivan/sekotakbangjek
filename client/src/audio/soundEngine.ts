@@ -1,9 +1,11 @@
 import { CUE_TO_MYINSTANTS_ID, getMyInstantsSound, type GameCueId } from '@sekotakbangjek/shared';
+import { isStaticP2PMode } from '../socket';
 
 /**
  * Hybrid Sound Engine:
  * 1. Primary: Real Indonesian meme & SFX library sourced from https://www.myinstants.com/id/index/id/
- *    served through /api/sfx/:id (with in-memory server cache & instant browser playback).
+ *    - On GitHub Pages (static mode): plays directly from https://www.myinstants.com/media/sounds/<file>
+ *    - On local Node server: uses /api/sfx/:id caching proxy
  * 2. Fallback: Zero-latency synthesized Web Audio API retro SFX if offline or autoplay blocked.
  */
 class SekotakSoundEngine {
@@ -65,7 +67,11 @@ class SekotakSoundEngine {
       }
     }
 
-    const audio = new Audio(`/api/sfx/${encodeURIComponent(sound.id)}`);
+    const audioUrl = isStaticP2PMode()
+      ? `https://www.myinstants.com/media/sounds/${encodeURIComponent(sound.myinstantsFile)}`
+      : `/api/sfx/${encodeURIComponent(sound.id)}`;
+
+    const audio = new Audio(audioUrl);
     audio.volume = this.volume;
     this.activeAudios.push(audio);
 

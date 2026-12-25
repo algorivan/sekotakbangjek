@@ -8,13 +8,17 @@ import { Server as SocketIOServer } from 'socket.io';
 import type {
   AckResponse,
   ClientToServerEvents,
+  InternalRoom,
   ServerToClientEvents,
 } from '@sekotakbangjek/shared';
-import { getMyInstantsSound, MYINSTANTS_SOUNDS } from '@sekotakbangjek/shared';
-import { getLexiconStats, loadSlangLexicon } from './content/slangEngine.js';
-import { RoomManager } from './room/roomManager.js';
-import { GameController } from './games/gameController.js';
-import type { InternalRoom } from './room/types.js';
+import {
+  GameController,
+  getLexiconStats,
+  getMyInstantsSound,
+  loadSlangLexicon,
+  MYINSTANTS_SOUNDS,
+  RoomManager,
+} from '@sekotakbangjek/shared';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

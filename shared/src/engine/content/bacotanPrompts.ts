@@ -1,4 +1,4 @@
-import type { ContentRating, EraTag } from '@sekotakbangjek/shared';
+import type { ContentRating, EraTag } from '../../types.js';
 
 export interface BacotanPromptItem {
   id: string;

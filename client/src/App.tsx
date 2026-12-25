@@ -12,6 +12,7 @@ import type {
 import {
   clearStoredSession,
   getSocket,
+  isStaticP2PMode,
   loadStoredSession,
   saveStoredSession,
 } from './socket';
@@ -36,7 +37,7 @@ function extractInitialRoomCode(): string {
 
 export function App() {
   const [room, setRoom] = useState<RoomStateView | null>(null);
-  const [connected, setConnected] = useState(false);
+  const [connected, setConnected] = useState(isStaticP2PMode());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [crtEnabled, setCrtEnabled] = useState(true);
@@ -69,6 +70,10 @@ export function App() {
     const tryReconnect = () => {
       const saved = loadStoredSession();
       if (!saved) return;
+      if (isStaticP2PMode() && saved.isP2PHost) {
+        clearStoredSession();
+        return;
+      }
       socket.emit(
         'room:reconnect',
         { roomCode: saved.roomCode, sessionToken: saved.sessionToken },
@@ -200,6 +205,7 @@ export function App() {
         roomCode: res.data.roomCode,
         sessionToken: res.data.sessionToken,
         participantId: res.data.participantId,
+        isP2PHost: isStaticP2PMode(),
       });
       soundEngine.playCue('join');
     });
@@ -224,6 +230,7 @@ export function App() {
         roomCode: res.data.roomCode,
         sessionToken: res.data.sessionToken,
         participantId: res.data.participantId,
+        isP2PHost: false,
       });
     });
   };
@@ -245,6 +252,7 @@ export function App() {
       <header className="billing-topbar">
         <div className="topbar-brand">
           <span className="brand-badge">SEKOTAK BANG JEK</span>
+          {isStaticP2PMode() && <span className="tag-chip aman">P2P ONLINE</span>}
           {room && (
             <span className="room-chip">
               ROOM: {room.roomCode}

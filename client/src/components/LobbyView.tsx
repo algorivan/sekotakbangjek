@@ -53,7 +53,7 @@ export function LobbyView({
 
   const joinLink =
     typeof window !== 'undefined'
-      ? `${window.location.origin}/?room=${room.roomCode}`
+      ? `${window.location.origin}${window.location.pathname.replace(/\/join\/[a-zA-Z0-9]+$/, '/')}?room=${room.roomCode}`
       : `/?room=${room.roomCode}`;
 
   useEffect(() => {

@@ -5,7 +5,7 @@ import type {
   PodiumView,
   RoomStateView,
   TimerSpeed,
-} from '@sekotakbangjek/shared';
+} from '../../types.js';
 import { MC_COMMENTS } from '../content/bacotanPrompts.js';
 import {
   buildBacotanView,

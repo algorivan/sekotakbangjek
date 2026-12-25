@@ -1,4 +1,4 @@
-import type { ContentRating, EraTag, PlayerAvatar } from '@sekotakbangjek/shared';
+import type { ContentRating, EraTag, PlayerAvatar } from '../../types.js';
 import { getEraVocabulary } from '../content/slangEngine.js';
 
 export interface BotPersona {

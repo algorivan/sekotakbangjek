@@ -6,7 +6,7 @@ import type {
   LinimasaView,
   LinimasaYearResult,
   ScoreboardEntry,
-} from '@sekotakbangjek/shared';
+} from '../../types.js';
 import {
   LINIMASA_FINAL_QUESTIONS,
   LINIMASA_ITEMS,

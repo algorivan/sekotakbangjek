@@ -1,9 +1,4 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+import { SLANG_INDEX_DATA } from './lexicon/slangIndex.js';
 
 export interface CompiledSlangLexicon {
   meta: {
@@ -21,25 +16,10 @@ export interface CompiledSlangLexicon {
   modernGlossary: Array<{ slang: string; meaning: string }>;
 }
 
-let cachedLexicon: CompiledSlangLexicon | null = null;
+const LEXICON: CompiledSlangLexicon = SLANG_INDEX_DATA as unknown as CompiledSlangLexicon;
 
 export function loadSlangLexicon(): CompiledSlangLexicon {
-  if (cachedLexicon) return cachedLexicon;
-
-  const candidates = [
-    path.join(__dirname, 'lexicon', 'slang-index.json'),
-    path.resolve(process.cwd(), 'server', 'src', 'content', 'lexicon', 'slang-index.json'),
-    path.resolve(process.cwd(), 'src', 'content', 'lexicon', 'slang-index.json'),
-  ];
-
-  for (const filePath of candidates) {
-    if (fs.existsSync(filePath)) {
-      cachedLexicon = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as CompiledSlangLexicon;
-      return cachedLexicon;
-    }
-  }
-
-  throw new Error('slang-index.json not found. Run `npm run sync:slang` first.');
+  return LEXICON;
 }
 
 /**
@@ -54,7 +34,7 @@ function collapseRepeatedChars(word: string): string {
  * using combined_slang_words.txt + indo-collex + 2020-2026 supplement.
  */
 export function normalizeIndonesianText(input: string): string {
-  const { slangToFormal } = loadSlangLexicon();
+  const { slangToFormal } = LEXICON;
 
   const cleaned = input
     .toLowerCase()
@@ -65,13 +45,13 @@ export function normalizeIndonesianText(input: string): string {
 
   if (!cleaned) return '';
 
-  // First check multi-word slang phrases (2-word & 3-word windows)
   const rawTokens = cleaned.split(' ');
   const resolved: string[] = [];
 
   let i = 0;
   while (i < rawTokens.length) {
-    const tri = i + 2 < rawTokens.length ? `${rawTokens[i]} ${rawTokens[i + 1]} ${rawTokens[i + 2]}` : '';
+    const tri =
+      i + 2 < rawTokens.length ? `${rawTokens[i]} ${rawTokens[i + 1]} ${rawTokens[i + 2]}` : '';
     const bi = i + 1 < rawTokens.length ? `${rawTokens[i]} ${rawTokens[i + 1]}` : '';
 
     if (tri && slangToFormal[tri]) {
@@ -90,7 +70,6 @@ export function normalizeIndonesianText(input: string): string {
     const mapped =
       slangToFormal[token] ??
       slangToFormal[collapsed] ??
-      // Also collapse double endings like "nggaa" -> "ngga"
       slangToFormal[token.replace(/(.)\1+$/g, '$1')] ??
       collapsed;
 
@@ -98,7 +77,6 @@ export function normalizeIndonesianText(input: string): string {
     i += 1;
   }
 
-  // Second pass on mapped single tokens in case first mapping exposed another slang alias
   return resolved
     .join(' ')
     .split(' ')
@@ -155,9 +133,9 @@ export function isEquivalentIndonesianAnswer(a: string, b: string): boolean {
 }
 
 export function getLexiconStats() {
-  return loadSlangLexicon().meta;
+  return LEXICON.meta;
 }
 
 export function getEraVocabulary(era: '2000s' | '2010s' | '2020s' | 'jaksel'): string[] {
-  return loadSlangLexicon().eraVocab[era];
+  return LEXICON.eraVocab[era];
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { RoomManager } from '../room/roomManager.js';
 import {
+  RoomManager,
   createBacotanState,
   fillMissingBacotanAnswers,
   prepareBacotanRound,
@@ -9,8 +9,6 @@ import {
   submitBacotanAnswer,
   submitBacotanFinalVote,
   submitBacotanVote,
-} from '../games/bacotanEngine.js';
-import {
   createNgibulState,
   finalizeNgibulOptions,
   prepareNgibulRound,
@@ -18,8 +16,6 @@ import {
   submitNgibulLie,
   submitNgibulNgakak,
   submitNgibulVote,
-} from '../games/ngibulEngine.js';
-import {
   createLinimasaState,
   prepareLinimasaRound,
   scoreCurrentLinimasaOrder,
@@ -29,7 +25,7 @@ import {
   submitLinimasaOrder,
   submitLinimasaWager,
   submitLinimasaYear,
-} from '../games/linimasaEngine.js';
+} from '@sekotakbangjek/shared';
 
 function createRoomWith4Players() {
   const rm = new RoomManager();

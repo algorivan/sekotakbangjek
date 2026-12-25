@@ -1,4 +1,3 @@
-import crypto from 'node:crypto';
 import type {
   BacotanView,
   ContentRating,
@@ -6,7 +5,7 @@ import type {
   EraFilter,
   EraTag,
   ScoreboardEntry,
-} from '@sekotakbangjek/shared';
+} from '../../types.js';
 import {
   BACOTAN_FINAL_PROMPTS,
   BACOTAN_PROMPTS,
@@ -15,6 +14,7 @@ import {
   type BacotanPromptItem,
 } from '../content/bacotanPrompts.js';
 import { sanitizePlayerText } from '../content/profanityFilter.js';
+import { shortId } from '../uuid.js';
 import type { InternalParticipant, InternalRoom } from '../room/types.js';
 import { generateBotBacotanAnswer, getBotPersona, pickRandom } from '../room/botEngine.js';
 
@@ -190,8 +190,8 @@ export function prepareBacotanRound(room: InternalRoom, state: BacotanState, rou
     room.usedPromptIds.add(prompt.id);
     const promptId = `${prompt.id}-r${round}-${idx}`;
     const order = shuffle([
-      { optionId: `opt-${crypto.randomUUID().slice(0, 6)}`, authorId: authorIds[0] },
-      { optionId: `opt-${crypto.randomUUID().slice(0, 6)}`, authorId: authorIds[1] },
+      { optionId: shortId('opt'), authorId: authorIds[0] },
+      { optionId: shortId('opt'), authorId: authorIds[1] },
     ]);
 
     return {
@@ -294,7 +294,7 @@ export function fillMissingBacotanAnswers(room: InternalRoom, state: BacotanStat
 
     state.finalEntries = shuffle(
       players.map((p) => ({
-        entryId: `fe-${crypto.randomUUID().slice(0, 6)}`,
+        entryId: shortId('fe'),
         authorId: p.id,
         text: state.finalAnswers.get(p.id) ?? pickRandom(fallbacks),
         goldCount: 0,

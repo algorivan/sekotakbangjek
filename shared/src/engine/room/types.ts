@@ -7,7 +7,7 @@ import type {
   PodiumView,
   RoomPhase,
   RoomSettings,
-} from '@sekotakbangjek/shared';
+} from '../../types.js';
 
 export interface PlayerStats {
   sapuBersihCount: number;

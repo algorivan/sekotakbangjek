@@ -1,6 +1,6 @@
 import { createChecker } from 'indonesian-badwords/presets';
 import { grawlix } from 'indonesian-badwords/censor';
-import type { ContentRating } from '@sekotakbangjek/shared';
+import type { ContentRating } from '../../types.js';
 
 // Mode Aman: strict chat moderation catching exact, normalized, leetspeak (g0bl0k), and spaced evasion
 // while preserving common harmless Indonesian phrases like "Pantai", "Baju Bodo", "tai chi".

@@ -1,5 +1,7 @@
 # SEKOTAK BANG JEK (`sekotakbangjek`)
 
+🎮 **Main Live Online (GitHub Pages):** https://algorivan.me/sekotakbangjek/
+
 Game party multiplayer interaktif bergaya **Jackbox Party Pack** dengan nuansa **Retro Y2K Warnet Billing & TV Tabung (CRT)** serta konteks budaya pop, meme, dan tren lokal Indonesia periode **2000–2026**.
 
 ## 3 Mini-Game dalam 1 Lobby (+ Mode Marathon)
@@ -10,25 +12,25 @@ Game party multiplayer interaktif bergaya **Jackbox Party Pack** dengan nuansa *
 
 ## Fitur Utama
 
-- **Mode Layar Hybrid**: Pilih **Layar TV/Host + HP Controller** (lengkap dengan QR Code scan-to-join) atau **Mode All-in-One** (main langsung di layar perangkat masing-masing tanpa share screen).
+- **100% Serverless Multiplayer di GitHub Pages (`algorivan.me/sekotakbangjek/`)**: Ditenagai **WebRTC Peer-to-Peer (PeerJS)** + **BroadcastChannel** (multi-tab). Host menjalankan seluruh game engine langsung di browser, sementara teman-teman bergabung dari HP/laptop masing-masing pakai **Room Code 4 huruf** atau **QR Code** tanpa butuh server backend berbayar.
+- **Mode Layar Hybrid**: Pilih **Layar TV/Host + HP Controller** (lengkap dengan QR Code scan-to-join) atau **Mode All-in-One** (main langsung di layar perangkat masing-masing).
 - **2–8 Pemain Aktif + Penonton (Audience) Tak Terbatas + 6 Smart Bot Berpersona Lokal** (`AnakWarnet07`, `SiskaJaksel`, `OmKaskus`, `AdminLambe`, `GenZNgab`, `BuzzerOtw`).
-- **100% Guest + Auto-Reconnect**: Masuk pakai 4 huruf Room Code & `sessionToken` lokal, pilih **12 Preset Avatar Lokal Y2K** atau **Gambar Bebas** di canvas HP.
+- **100% Guest + Auto-Reconnect**: Masuk pakai 4 huruf Room Code, pilih **12 Preset Avatar Lokal Y2K** atau **Gambar Bebas** di canvas HP.
 - **Kontrol Konten & Era**: Filter era (`All`, `2000–2009`, `2010–2019`, `2020–2026`), **Custom Prompt Builder** (Export/Import JSON), dan toggle **Mode Pedas (Dewasa / tanpa sensor kata)** vs **Mode Aman (Sensor Kantor via `indonesian-badwords`)**.
-- **Sound Library MyInstants Indonesia**: Integrasi SFX game & **Soundboard Live 16 Tombol** dari [MyInstants Indonesia](https://www.myinstants.com/id/index/id/) via proxy caching `/api/sfx/:id` dengan fallback Web Audio API otomatis.
+- **Sound Library MyInstants Indonesia**: Integrasi SFX game & **Soundboard Live 16 Tombol** dari [MyInstants Indonesia](https://www.myinstants.com/id/index/id/) dengan fallback Web Audio API otomatis.
 
 ## Menjalankan Lokal
 
 ```bash
 npm install
 npm run sync:slang   # opsional: perbarui indeks slang dari repo MIT open-source
-npm run dev          # jalankan server (:8080) & Vite client (:5173)
+npm run dev          # jalankan server Socket.IO (:8080) & Vite client (:5173)
 ```
 
-Atau jalankan production bundle tunggal pada port `8080`:
+Atau bangun bundle statis GitHub Pages (mode P2P WebRTC):
 
 ```bash
-npm run build
-npm start
+npm run build:pages
 ```
 
 ## Pengujian & Verifikasi
@@ -37,21 +39,14 @@ npm start
 npm run typecheck
 npm test
 npm run build
+npm run build:pages
 ```
 
-## Deploy ke Google Cloud Run & GitHub Actions
+## Deploy Otomatis ke GitHub Pages (`algorivan.me/sekotakbangjek/`)
 
-Repository ini sudah dilengkapi `.github/workflows/ci.yml` dan `.github/workflows/deploy-cloudrun.yml`.
-Untuk mengaktifkan deploy otomatis ke **Google Cloud Run** (`asia-southeast2` Jakarta) tiap kali push ke `main`, tambahkan GitHub Actions Secrets berikut di `Settings → Secrets and variables → Actions`:
-
-- `GCP_PROJECT_ID` — ID proyek Google Cloud Anda.
-- **Opsi 1 (Direkomendasikan — Workload Identity Federation)**:
-  - `GCP_WORKLOAD_IDENTITY_PROVIDER`
-  - `GCP_SERVICE_ACCOUNT`
-- **Opsi 2 (Service Account JSON)**:
-  - `GCP_SA_KEY`
-
-> **Catatan Socket.IO di Cloud Run**: Workflow memakai `--session-affinity --timeout=3600 --max-instances=1` agar koneksi WebSocket panjang stabil dan seluruh pemain dalam satu Room Code terhubung ke instance yang sama.
+Setiap push ke branch `main` otomatis menjalankan:
+- `.github/workflows/ci.yml` — Typecheck, Vitest unit & E2E tests, production build, dan Docker build check.
+- `.github/workflows/deploy-pages.yml` — Build static P2P bundle (`npm run build:pages`) dan deploy otomatis ke **GitHub Pages** (`https://algorivan.me/sekotakbangjek/`).
 
 ## Atribusi Bahasa & Audio
 

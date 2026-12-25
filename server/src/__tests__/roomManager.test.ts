@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RoomManager } from '../room/roomManager.js';
+import { RoomManager } from '@sekotakbangjek/shared';
 
 describe('RoomManager', () => {
   it('creates unique 4-letter rooms, enforces 8 active players, and overflows 9th+ into Audience', () => {

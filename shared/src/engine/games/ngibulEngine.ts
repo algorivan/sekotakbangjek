@@ -1,15 +1,15 @@
-import crypto from 'node:crypto';
 import type {
   ContentRating,
   CustomPrompt,
   EraFilter,
   NgibulView,
   ScoreboardEntry,
-} from '@sekotakbangjek/shared';
+} from '../../types.js';
 import { NGIBUL_FACTS, type NgibulFactItem } from '../content/ngibulFacts.js';
 import { MC_COMMENTS } from '../content/bacotanPrompts.js';
 import { sanitizePlayerText } from '../content/profanityFilter.js';
 import { isEquivalentIndonesianAnswer, normalizeIndonesianText } from '../content/slangEngine.js';
+import { shortId } from '../uuid.js';
 import type { InternalParticipant, InternalRoom } from '../room/types.js';
 import { generateBotNgibulLie, getBotPersona, pickRandom } from '../room/botEngine.js';
 
@@ -236,7 +236,7 @@ export function finalizeNgibulOptions(room: InternalRoom, state: NgibulState): v
 
   const options: NgibulOption[] = [
     {
-      optionId: `truth-${crypto.randomUUID().slice(0, 6)}`,
+      optionId: shortId('truth'),
       text: q.fact.truth,
       isTruth: true,
       authorIds: [],
@@ -245,7 +245,7 @@ export function finalizeNgibulOptions(room: InternalRoom, state: NgibulState): v
       pointsForAuthor: 0,
     },
     ...groupedLies.map((g) => ({
-      optionId: `lie-${crypto.randomUUID().slice(0, 6)}`,
+      optionId: shortId('lie'),
       text: g.text,
       isTruth: false,
       authorIds: g.authorIds,
@@ -261,7 +261,7 @@ export function finalizeNgibulOptions(room: InternalRoom, state: NgibulState): v
     const dup = options.some((o) => isEquivalentIndonesianAnswer(o.text, decoy));
     if (!dup) {
       options.push({
-        optionId: `decoy-${crypto.randomUUID().slice(0, 6)}`,
+        optionId: shortId('decoy'),
         text: decoy,
         isTruth: false,
         authorIds: [],

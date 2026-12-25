@@ -1,4 +1,3 @@
-import crypto from 'node:crypto';
 import type {
   ContentRating,
   CustomPrompt,
@@ -7,9 +6,10 @@ import type {
   PlayerAvatar,
   ReactionBurst,
   RoomSettings,
-} from '@sekotakbangjek/shared';
-import { PRESET_AVATARS, REACTION_STICKERS } from '@sekotakbangjek/shared';
+} from '../../types.js';
+import { PRESET_AVATARS, REACTION_STICKERS } from '../../avatars.js';
 import { sanitizeDisplayName, sanitizePlayerText } from '../content/profanityFilter.js';
+import { safeUuid, shortId } from '../uuid.js';
 import { BOT_PERSONAS } from './botEngine.js';
 import { createEmptyStats, type InternalParticipant, type InternalRoom } from './types.js';
 
@@ -38,7 +38,8 @@ export class RoomManager {
         }
       }
     }, 60_000);
-    this.cleanupInterval.unref?.();
+    const maybeNodeTimer = this.cleanupInterval as unknown as { unref?: () => void };
+    maybeNodeTimer?.unref?.();
   }
 
   public stopCleanupLoop(): void {
@@ -76,7 +77,7 @@ export class RoomManager {
       }
       if (!this.rooms.has(code)) return code;
     }
-    return crypto.randomBytes(2).toString('hex').toUpperCase();
+    return safeUuid().replace(/-/g, '').slice(0, 4).toUpperCase();
   }
 
   private getNextSeatNumber(room: InternalRoom): number {
@@ -128,8 +129,8 @@ export class RoomManager {
       podium: null,
     };
 
-    const participantId = `p-${crypto.randomUUID().slice(0, 8)}`;
-    const sessionToken = crypto.randomUUID();
+    const participantId = shortId('p');
+    const sessionToken = safeUuid();
     const role = displayMode === 'tv_host' ? 'host_tv' : 'player';
     const resolvedAvatar: PlayerAvatar = avatar ?? {
       type: 'preset',
@@ -207,8 +208,8 @@ export class RoomManager {
     );
 
     const participant: InternalParticipant = {
-      id: `p-${crypto.randomUUID().slice(0, 8)}`,
-      sessionToken: crypto.randomUUID(),
+      id: shortId('p'),
+      sessionToken: safeUuid(),
       socketId,
       name: finalName,
       role,
@@ -369,8 +370,8 @@ export class RoomManager {
     ).length;
 
     const bot: InternalParticipant = {
-      id: `bot-${crypto.randomUUID().slice(0, 6)}`,
-      sessionToken: `bot-${crypto.randomUUID()}`,
+      id: shortId('bot'),
+      sessionToken: `bot-${safeUuid()}`,
       socketId: null,
       name: duplicateCount > 0 ? `${persona.name}${duplicateCount + 1}` : persona.name,
       role: 'player',
@@ -466,7 +467,7 @@ export class RoomManager {
     }
 
     const created: CustomPrompt = {
-      id: `cp-${crypto.randomUUID().slice(0, 6)}`,
+      id: shortId('cp'),
       gameId: payload.gameId,
       era: payload.era,
       rating: payload.rating,
@@ -492,7 +493,7 @@ export class RoomManager {
     const sticker = REACTION_STICKERS.find((s) => s.id === stickerId);
     if (!sticker) return null;
     return {
-      id: `rx-${crypto.randomUUID().slice(0, 6)}`,
+      id: shortId('rx'),
       stickerId: sticker.id,
       label: sticker.label,
       senderName: participant.name,
