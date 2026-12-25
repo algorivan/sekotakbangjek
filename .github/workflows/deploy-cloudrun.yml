@@ -35,29 +35,38 @@ jobs:
 
       - name: Check Google Cloud credentials configured
         id: check-gcp
+        env:
+          GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+          GCP_WIF: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
         run: |
-          if [ -z "${{ secrets.GCP_PROJECT_ID }}" ]; then
-            echo "configured=false" >> "$GITHUB_OUTPUT"
+          if [ -z "$GCP_PROJECT_ID" ]; then
+            echo "auth_mode=none" >> "$GITHUB_OUTPUT"
             echo "::notice::Set secret GCP_PROJECT_ID (dan GCP_WORKLOAD_IDENTITY_PROVIDER + GCP_SERVICE_ACCOUNT atau GCP_SA_KEY) di Settings -> Secrets -> Actions untuk mengaktifkan auto-deploy Cloud Run."
+          elif [ -n "$GCP_WIF" ]; then
+            echo "auth_mode=wif" >> "$GITHUB_OUTPUT"
+          elif [ -n "$GCP_SA_KEY" ]; then
+            echo "auth_mode=sa_key" >> "$GITHUB_OUTPUT"
           else
-            echo "configured=true" >> "$GITHUB_OUTPUT"
+            echo "auth_mode=none" >> "$GITHUB_OUTPUT"
+            echo "::notice::GCP_PROJECT_ID sudah diisi, tetapi credential auth (GCP_WORKLOAD_IDENTITY_PROVIDER atau GCP_SA_KEY) belum diset."
           fi
 
       - name: Authenticate to Google Cloud (Workload Identity Federation)
-        if: steps.check-gcp.outputs.configured == 'true' && secrets.GCP_WORKLOAD_IDENTITY_PROVIDER != ''
+        if: steps.check-gcp.outputs.auth_mode == 'wif'
         uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
 
       - name: Authenticate to Google Cloud (Service Account Key fallback)
-        if: steps.check-gcp.outputs.configured == 'true' && secrets.GCP_WORKLOAD_IDENTITY_PROVIDER == '' && secrets.GCP_SA_KEY != ''
+        if: steps.check-gcp.outputs.auth_mode == 'sa_key'
         uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.GCP_SA_KEY }}
 
       - name: Deploy to Cloud Run
-        if: steps.check-gcp.outputs.configured == 'true'
+        if: steps.check-gcp.outputs.auth_mode != 'none'
         id: deploy
         uses: google-github-actions/deploy-cloudrun@v2
         with:
@@ -74,5 +83,5 @@ jobs:
             --cpu=1
 
       - name: Show live URL
-        if: steps.check-gcp.outputs.configured == 'true'
+        if: steps.check-gcp.outputs.auth_mode != 'none'
         run: echo "Live URL: ${{ steps.deploy.outputs.url }}"
