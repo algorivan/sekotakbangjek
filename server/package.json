@@ -1,0 +1,26 @@
+{
+  "name": "@sekotakbangjek/server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json && node -e \"const fs=require('fs');fs.mkdirSync('dist/content/lexicon',{recursive:true});fs.cpSync('src/content/lexicon','dist/content/lexicon',{recursive:true});\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sekotakbangjek/shared": "*",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "indonesian-badwords": "^2.9.0",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.1",
+    "@types/node": "^22.14.0",
+    "socket.io-client": "^4.8.1",
+    "vitest": "^3.1.1"
+  }
+}

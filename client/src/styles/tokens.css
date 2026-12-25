@@ -1,0 +1,47 @@
+:root {
+  /* Retro Y2K Warnet Billing x TV Tabung x Tabloid Indonesia Palette */
+  --bg-crt-deep: hsl(196, 32%, 9%);
+  --bg-crt-surface: hsl(195, 26%, 14%);
+  --bg-crt-elevated: hsl(194, 22%, 19%);
+
+  --paper-cream: hsl(44, 56%, 92%);
+  --paper-warm: hsl(42, 46%, 86%);
+  --paper-white: hsl(45, 70%, 97%);
+  --chrome-win: hsl(40, 14%, 82%);
+  --chrome-dark: hsl(198, 18%, 54%);
+
+  --ink-dark: hsl(198, 38%, 10%);
+  --ink-muted: hsl(198, 18%, 34%);
+  --ink-light: hsl(44, 52%, 93%);
+  --ink-light-muted: hsl(194, 20%, 74%);
+
+  /* Functional Chunky Accents (No purple-on-dark cliché) */
+  --accent-billing: hsl(206, 84%, 34%);
+  --accent-billing-bright: hsl(202, 86%, 46%);
+  --accent-vermilion: hsl(11, 82%, 51%);
+  --accent-vermilion-dark: hsl(11, 82%, 39%);
+  --accent-amber: hsl(42, 95%, 52%);
+  --accent-amber-dark: hsl(36, 92%, 38%);
+  --accent-lime: hsl(88, 70%, 42%);
+  --accent-lime-dark: hsl(92, 72%, 28%);
+  --accent-teal: hsl(174, 72%, 34%);
+
+  /* Borders, Bevels & Hard Zine Shadows */
+  --border-ink: 2px solid var(--ink-dark);
+  --border-thick: 3px solid var(--ink-dark);
+  --shadow-hard: 4px 4px 0px hsl(198, 45%, 6%);
+  --shadow-hard-lg: 6px 6px 0px hsl(198, 45%, 6%);
+  --shadow-hard-sm: 2px 2px 0px hsl(198, 45%, 6%);
+  --bevel-outset: inset 2px 2px 0 rgba(255, 255, 255, 0.55), inset -2px -2px 0 rgba(0, 0, 0, 0.28);
+  --bevel-inset: inset 2px 2px 0 rgba(0, 0, 0, 0.25), inset -2px -2px 0 rgba(255, 255, 255, 0.45);
+
+  /* Typography */
+  --font-display: 'Chakra Petch', sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Radii (Chunky Y2K hardware corners) */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+}

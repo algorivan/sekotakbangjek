@@ -1,0 +1,78 @@
+name: Deploy to Google Cloud Run
+
+on:
+  push:
+    branches: ['main']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  SERVICE_NAME: sekotakbangjek
+  REGION: asia-southeast2 # Jakarta (terdekat untuk pemain Indonesia)
+
+jobs:
+  deploy:
+    name: Build & Deploy Cloud Run
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Run verification checks
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+
+      - name: Check Google Cloud credentials configured
+        id: check-gcp
+        run: |
+          if [ -z "${{ secrets.GCP_PROJECT_ID }}" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Set secret GCP_PROJECT_ID (dan GCP_WORKLOAD_IDENTITY_PROVIDER + GCP_SERVICE_ACCOUNT atau GCP_SA_KEY) di Settings -> Secrets -> Actions untuk mengaktifkan auto-deploy Cloud Run."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Authenticate to Google Cloud (Workload Identity Federation)
+        if: steps.check-gcp.outputs.configured == 'true' && secrets.GCP_WORKLOAD_IDENTITY_PROVIDER != ''
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Authenticate to Google Cloud (Service Account Key fallback)
+        if: steps.check-gcp.outputs.configured == 'true' && secrets.GCP_WORKLOAD_IDENTITY_PROVIDER == '' && secrets.GCP_SA_KEY != ''
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Deploy to Cloud Run
+        if: steps.check-gcp.outputs.configured == 'true'
+        id: deploy
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: ${{ env.SERVICE_NAME }}
+          region: ${{ env.REGION }}
+          source: .
+          flags: >-
+            --allow-unauthenticated
+            --session-affinity
+            --timeout=3600
+            --max-instances=1
+            --min-instances=0
+            --memory=512Mi
+            --cpu=1
+
+      - name: Show live URL
+        if: steps.check-gcp.outputs.configured == 'true'
+        run: echo "Live URL: ${{ steps.deploy.outputs.url }}"

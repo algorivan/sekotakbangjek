@@ -1,0 +1,27 @@
+{
+  "name": "sekotakbangjek",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SEKOTAK BANG JEK — Party Pack Multiplayer Interaktif Indonesia 2000–2026 (BACOTAN, NGIBUL, LINIMASA)",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "sync:slang": "tsx scripts/sync-slang-lexicon.ts",
+    "dev": "npm run build -w @sekotakbangjek/shared && concurrently -n SERVER,CLIENT -c cyan,yellow \"npm run dev -w @sekotakbangjek/server\" \"npm run dev -w @sekotakbangjek/client\"",
+    "build": "npm run build -w @sekotakbangjek/shared && npm run build -w @sekotakbangjek/client && npm run build -w @sekotakbangjek/server",
+    "start": "node server/dist/index.js",
+    "typecheck": "npm run build -w @sekotakbangjek/shared && npm run typecheck -w @sekotakbangjek/server && npm run typecheck -w @sekotakbangjek/client",
+    "test": "npm run build -w @sekotakbangjek/shared && npm run test -w @sekotakbangjek/server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
